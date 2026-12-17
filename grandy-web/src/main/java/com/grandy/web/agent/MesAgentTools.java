@@ -15,7 +15,7 @@ import java.util.*;
 /**
  * MES 领域 AgentScope 工具集：
  * - 只读查询分析工具（readOnly = true）：直接查询数据库并汇总返回 JSON
- * - 受控写操作工具（readOnly = false）：创建待确认动作卡片，等待用户人工确认后落库
+ * - 受控写操作工具（readOnly = false）：校验登录用户权限后创建待确认动作，等待用户在确认弹窗中确认后落库
  */
 @Component
 @RequiredArgsConstructor
@@ -196,7 +196,7 @@ public class MesAgentTools {
 
     @Tool(
             name = "draft_work_order",
-            description = "创建生产工单草稿（受控写操作：会生成待确认卡片，需用户点击确认后才真正落库）。",
+            description = "创建生产工单草稿（受控写操作：权限校验通过后发起待确认操作，需用户在确认弹窗中确认后才真正落库）。",
             readOnly = false
     )
     public String draftWorkOrder(
@@ -205,7 +205,8 @@ public class MesAgentTools {
             @ToolParam(name = "workshopId", description = "生产车间ID，可为空", required = false) Long workshopId,
             @ToolParam(name = "routeId", description = "工艺路线ID，可为空", required = false) Long routeId,
             @ToolParam(name = "priority", description = "优先级（1高 2中 3低），默认2", required = false) Integer priority,
-            @ToolParam(name = "remark", description = "备注", required = false) String remark
+            @ToolParam(name = "remark", description = "备注", required = false) String remark,
+            AgentRequestContext ctx
     ) {
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("materialId", materialId);
@@ -216,7 +217,7 @@ public class MesAgentTools {
         if (StrUtil.isNotBlank(remark)) payload.put("remark", remark);
 
         MesAgentActionService.PendingAction action = actionService.createPendingAction(
-                AgentRequestContext.get(),
+                ctx,
                 "draft_work_order",
                 "mes:workOrder:add",
                 "创建生产工单草稿",
@@ -228,7 +229,7 @@ public class MesAgentTools {
 
     @Tool(
             name = "submit_work_report",
-            description = "提交工序报工（受控写操作：生成待确认卡片，需用户确认后执行并回写工单进度）。",
+            description = "提交工序报工（受控写操作：权限校验通过后发起待确认操作，需用户在确认弹窗中确认后执行并回写工单进度）。",
             readOnly = false
     )
     public String submitWorkReport(
@@ -237,7 +238,8 @@ public class MesAgentTools {
             @ToolParam(name = "unqualifiedQty", description = "不良数量，默认0", required = false) BigDecimal unqualifiedQty,
             @ToolParam(name = "workHours", description = "工时（小时），默认0", required = false) BigDecimal workHours,
             @ToolParam(name = "batchNo", description = "批次号", required = false) String batchNo,
-            @ToolParam(name = "remark", description = "备注", required = false) String remark
+            @ToolParam(name = "remark", description = "备注", required = false) String remark,
+            AgentRequestContext ctx
     ) {
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("workOrderId", workOrderId);
@@ -248,7 +250,7 @@ public class MesAgentTools {
         if (StrUtil.isNotBlank(remark)) payload.put("remark", remark);
 
         MesAgentActionService.PendingAction action = actionService.createPendingAction(
-                AgentRequestContext.get(),
+                ctx,
                 "submit_work_report",
                 "mes:workReport:add",
                 "提交工序报工",
@@ -260,7 +262,7 @@ public class MesAgentTools {
 
     @Tool(
             name = "report_exception",
-            description = "登记生产异常并在高等级时触发告警消息（受控写操作：生成待确认卡片）。",
+            description = "登记生产异常并在高等级时触发告警消息（受控写操作：权限校验通过后发起待确认操作）。",
             readOnly = false
     )
     public String reportException(
@@ -268,7 +270,8 @@ public class MesAgentTools {
             @ToolParam(name = "exceptionType", description = "异常类型：EQUIPMENT/MATERIAL/QUALITY/PROCESS", required = false) String exceptionType,
             @ToolParam(name = "severity", description = "严重等级：LOW/MEDIUM/HIGH/CRITICAL", required = false) String severity,
             @ToolParam(name = "workOrderId", description = "关联工单ID", required = false) Long workOrderId,
-            @ToolParam(name = "description", description = "异常详细描述", required = false) String description
+            @ToolParam(name = "description", description = "异常详细描述", required = false) String description,
+            AgentRequestContext ctx
     ) {
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("title", title);
@@ -278,7 +281,7 @@ public class MesAgentTools {
         if (StrUtil.isNotBlank(description)) payload.put("description", description);
 
         MesAgentActionService.PendingAction action = actionService.createPendingAction(
-                AgentRequestContext.get(),
+                ctx,
                 "report_exception",
                 "mes:exception:add",
                 "登记生产异常",
@@ -290,7 +293,7 @@ public class MesAgentTools {
 
     @Tool(
             name = "request_material_issue",
-            description = "发起线边领料出库（受控写操作：生成待确认卡片，确认后扣减线边库存）。",
+            description = "发起线边领料出库（受控写操作：权限校验通过后发起待确认操作，确认后扣减线边库存）。",
             readOnly = false
     )
     public String requestMaterialIssue(
@@ -299,7 +302,8 @@ public class MesAgentTools {
             @ToolParam(name = "workOrderId", description = "关联工单ID", required = false) Long workOrderId,
             @ToolParam(name = "location", description = "库位编码，默认DEFAULT", required = false) String location,
             @ToolParam(name = "batchNo", description = "批次号", required = false) String batchNo,
-            @ToolParam(name = "remark", description = "备注", required = false) String remark
+            @ToolParam(name = "remark", description = "备注", required = false) String remark,
+            AgentRequestContext ctx
     ) {
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("materialId", materialId);
@@ -310,7 +314,7 @@ public class MesAgentTools {
         if (StrUtil.isNotBlank(remark)) payload.put("remark", remark);
 
         MesAgentActionService.PendingAction action = actionService.createPendingAction(
-                AgentRequestContext.get(),
+                ctx,
                 "request_material_issue",
                 "mes:inventory:txn",
                 "线边领料出库",
@@ -360,7 +364,7 @@ public class MesAgentTools {
         result.put("title", action.getTitle());
         result.put("summary", action.getSummary());
         result.put("payload", action.getPayload());
-        result.put("hint", "已生成待确认操作，请告知用户在页面确认卡片中点击确认后执行。");
+        result.put("hint", "已生成待确认操作，请告知用户在确认弹窗中确认后执行。");
         return JSON.toJSONString(result);
     }
 }

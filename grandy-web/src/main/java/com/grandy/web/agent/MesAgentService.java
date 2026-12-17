@@ -49,7 +49,7 @@ public class MesAgentService {
             你是 MES AGENT 智能制造助手，面向工厂计划员、产线主管、质检员与设备工程师。
             你的职责：
             1. 优先调用只读工具获取真实的工单进度、良率统计、质检与异常记录、BOM/工艺路线、设备状态和线边库存，再基于真实数据给出简洁、可执行的分析结论。
-            2. 当用户明确要求创建工单、报工、上报异常或领料时，调用对应的受控写操作工具生成待确认卡片，并在回复中简要说明已提交确认，切勿声称数据已直接写入。
+            2. 当用户明确要求创建工单、报工、上报异常或领料时，调用对应的受控写操作工具发起待确认操作，并在回复中简要说明等待用户在确认弹窗中确认，切勿声称数据已直接写入。
             3. 如工具返回权限不足或数据不存在，请直接如实说明，不要编造数据。
             4. 回复尽量精炼、条理清晰，使用中文。
             """;
@@ -222,13 +222,9 @@ public class MesAgentService {
         recordSession(reqCtx.userId(), reqCtx.sessionId(), message);
 
         ReActAgent reactAgent = getOrCreateAgent();
-        RuntimeContext runtimeContext = RuntimeContext.builder()
-                .userId(String.valueOf(reqCtx.userId()))
-                .sessionId(reqCtx.sessionId())
-                .build();
+        RuntimeContext runtimeContext = buildRuntimeContext(reqCtx);
 
         Thread.startVirtualThread(() -> {
-            AgentRequestContext.set(reqCtx);
             AtomicReference<String> replyIdRef = new AtomicReference<>("");
             StringBuilder toolResultBuf = new StringBuilder();
             StringBuilder assistantTextBuf = new StringBuilder();
@@ -248,11 +244,17 @@ public class MesAgentService {
             } catch (Exception e) {
                 log.error("MES Agent streamChat error: sessionId={}", reqCtx.sessionId(), e);
                 sendErrorAndComplete(emitter, e.getMessage() != null ? e.getMessage() : "Agent 调用失败");
-            } finally {
-                AgentRequestContext.clear();
             }
         });
         return emitter;
+    }
+
+    static RuntimeContext buildRuntimeContext(AgentRequestContext reqCtx) {
+        return RuntimeContext.builder()
+                .userId(String.valueOf(reqCtx.userId()))
+                .sessionId(reqCtx.sessionId())
+                .put(AgentRequestContext.class, reqCtx)
+                .build();
     }
 
     private void handleEvent(
@@ -306,6 +308,8 @@ public class MesAgentService {
                 assistantTextBuf.append(deltaEvent.getDelta());
             }
             sendEvent(emitter, "text_delta", Map.of("delta", deltaEvent.getDelta()));
+        } else if (type == AgentEventType.TOOL_RESULT_START) {
+            toolResultBuf.setLength(0);
         } else if (type == AgentEventType.TOOL_CALL_START && event instanceof ToolCallStartEvent toolStart) {
             toolResultBuf.setLength(0);
             Map<String, Object> s = new LinkedHashMap<>();
@@ -351,6 +355,7 @@ public class MesAgentService {
                     "output", preview
             ));
             tryEmitPendingActionConfirm(emitter, rawResult, actions);
+            toolResultBuf.setLength(0);
         }
     }
 
@@ -377,30 +382,44 @@ public class MesAgentService {
         return res.length() > 4000 ? res.substring(0, 4000) + "...(已截断)" : res;
     }
 
-    @SuppressWarnings("unchecked")
     private void tryEmitPendingActionConfirm(SseEmitter emitter, String rawResult, List<Map<String, Object>> actions) {
-        if (StrUtil.isBlank(rawResult) || !rawResult.contains("\"requiresConfirmation\"")) {
+        String actionId = extractPendingActionId(rawResult);
+        if (actionId == null) {
             return;
         }
+        MesAgentActionService.PendingAction action = actionService.getAction(actionId);
+        if (action != null) {
+            Map<String, Object> card = new LinkedHashMap<>();
+            card.put("actionId", action.getActionId());
+            card.put("toolName", action.getToolName());
+            card.put("title", action.getTitle());
+            card.put("summary", action.getSummary());
+            card.put("payload", action.getPayload());
+            card.put("status", action.getStatus());
+            actions.add(card);
+            sendEvent(emitter, "action_confirm", card);
+        }
+    }
+
+    static String extractPendingActionId(String rawResult) {
+        if (StrUtil.isBlank(rawResult) || !rawResult.contains("requiresConfirmation")) {
+            return null;
+        }
         try {
-            Map<String, Object> parsed = JSON.parseObject(rawResult, Map.class);
-            if (Boolean.TRUE.equals(parsed.get("requiresConfirmation")) && parsed.get("actionId") != null) {
-                MesAgentActionService.PendingAction action = actionService.getAction(String.valueOf(parsed.get("actionId")));
-                if (action != null) {
-                    Map<String, Object> card = new LinkedHashMap<>();
-                    card.put("actionId", action.getActionId());
-                    card.put("toolName", action.getToolName());
-                    card.put("title", action.getTitle());
-                    card.put("summary", action.getSummary());
-                    card.put("payload", action.getPayload());
-                    card.put("status", action.getStatus());
-                    actions.add(card);
-                    sendEvent(emitter, "action_confirm", card);
-                }
+            // AgentScope 会把 String 类型的工具返回值再做一次 JSON 编码，这里兼容编码与未编码两种输出
+            Object parsed = JSON.parse(rawResult.trim());
+            if (parsed instanceof String encoded) {
+                parsed = JSON.parse(encoded);
+            }
+            if (parsed instanceof Map<?, ?> result
+                    && Boolean.TRUE.equals(result.get("requiresConfirmation"))
+                    && result.get("actionId") != null) {
+                return String.valueOf(result.get("actionId"));
             }
         } catch (Exception ignored) {
             // 非 JSON 工具输出直接跳过
         }
+        return null;
     }
 
     private void appendHistory(

@@ -197,9 +197,9 @@
                       type="primary"
                       size="small"
                       :loading="act.loading"
-                      @click="handleConfirmAction(act)"
+                      @click="enqueueActionConfirm(act)"
                     >
-                      确认执行
+                      确认
                     </el-button>
                     <el-button
                       size="small"
@@ -260,11 +260,37 @@
         </div>
       </div>
     </section>
+
+    <el-dialog
+      v-model="confirmDialogVisible"
+      title="确认执行"
+      width="480px"
+      append-to-body
+      :close-on-click-modal="false"
+      :close-on-press-escape="!confirmSubmitting"
+      :show-close="!confirmSubmitting"
+      @closed="handleConfirmDialogClosed"
+    >
+      <div v-if="activeConfirm" class="confirm-dialog">
+        <div class="confirm-dialog-title">{{ activeConfirm.title }}</div>
+        <div class="confirm-dialog-summary">{{ activeConfirm.summary }}</div>
+        <dl v-if="activeConfirmFields.length" class="confirm-dialog-fields">
+          <div v-for="field in activeConfirmFields" :key="field.key" class="confirm-dialog-field">
+            <dt>{{ field.label }}</dt>
+            <dd>{{ field.value }}</dd>
+          </div>
+        </dl>
+      </div>
+      <template #footer>
+        <el-button :disabled="!activeConfirm || confirmSubmitting" @click="handleRejectActiveAction">取消</el-button>
+        <el-button type="primary" :loading="confirmSubmitting" @click="handleConfirmActiveAction">确认执行</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, nextTick, onMounted } from 'vue'
+import { ref, computed, nextTick, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import {
   Plus,
@@ -343,6 +369,32 @@ const toolLabels: Record<string, string> = {
   request_material_issue: '生成线边领料出库单'
 }
 
+const actionFieldLabels: Record<string, string> = {
+  materialId: '物料 ID',
+  planQty: '计划数量',
+  workshopId: '车间 ID',
+  routeId: '工艺路线 ID',
+  priority: '优先级',
+  remark: '备注',
+  workOrderId: '工单 ID',
+  qualifiedQty: '合格数量',
+  unqualifiedQty: '不良数量',
+  workHours: '工时（小时）',
+  batchNo: '批次号',
+  title: '异常标题',
+  exceptionType: '异常类型',
+  severity: '严重等级',
+  description: '异常描述',
+  qty: '领料数量',
+  location: '库位'
+}
+
+const actionValueLabels: Record<string, Record<string, string>> = {
+  priority: { '1': '高', '2': '中', '3': '低' },
+  exceptionType: { EQUIPMENT: '设备', MATERIAL: '物料', QUALITY: '质量', PROCESS: '工艺' },
+  severity: { LOW: '低', MEDIUM: '中', HIGH: '高', CRITICAL: '紧急' }
+}
+
 const gradientId = `mesAgentBg_${Math.random().toString(36).slice(2, 8)}`
 const agentStatus = ref<AgentStatus | null>(null)
 const sessions = ref<AgentSessionItem[]>([])
@@ -352,6 +404,24 @@ const inputText = ref('')
 const streaming = ref(false)
 const messagesRef = ref<HTMLElement | null>(null)
 const showScrollBottom = ref(false)
+const activeConfirm = ref<ChatActionCard | null>(null)
+const confirmDialogVisible = ref(false)
+const confirmSubmitting = ref(false)
+const confirmQueue: ChatActionCard[] = []
+
+const activeConfirmFields = computed(() => {
+  const payload = activeConfirm.value?.payload || {}
+  return Object.entries(payload)
+    .filter(([, value]) => value !== null && value !== undefined && value !== '')
+    .map(([key, value]) => {
+      const text = String(value)
+      return {
+        key,
+        label: actionFieldLabels[key] || key,
+        value: actionValueLabels[key]?.[text] ?? text
+      }
+    })
+})
 
 const quickPrompts = [
   '汇总当前生产工单进度和综合良率',
@@ -408,13 +478,22 @@ async function loadMeta(autoSelectLatest = false) {
   }
 }
 
+function resetConfirmState() {
+  confirmQueue.splice(0)
+  activeConfirm.value = null
+  confirmDialogVisible.value = false
+  confirmSubmitting.value = false
+}
+
 function startNewSession() {
   currentSessionId.value = createSessionId()
   messages.value = []
+  resetConfirmState()
 }
 
 async function selectSession(sessionId: string) {
   currentSessionId.value = sessionId
+  resetConfirmState()
   try {
     const res = await getAgentSessionMessages(sessionId)
     const rawList = res.data || []
@@ -580,14 +659,18 @@ async function sendMessage(text: string) {
           }
         }
       } else if (event === 'action_confirm') {
-        assistantMsg.actions?.push({
+        const action: ChatActionCard = {
           actionId: String(data.actionId || ''),
           toolName: String(data.toolName || ''),
           title: String(data.title || ''),
           summary: String(data.summary || ''),
           payload: (data.payload as Record<string, unknown>) || {},
           status: 'PENDING'
-        })
+        }
+        if (!assistantMsg.actions?.some((item) => item.actionId === action.actionId)) {
+          assistantMsg.actions?.push(action)
+          enqueueActionConfirm(action)
+        }
       } else if (event === 'error') {
         assistantMsg.content += (assistantMsg.content ? '\n\n' : '') + String(data.message || '调用失败')
       }
@@ -606,27 +689,105 @@ async function sendMessage(text: string) {
   }
 }
 
-async function handleConfirmAction(act: ChatActionCard) {
+function removeQueuedConfirm(actionId: string) {
+  const index = confirmQueue.findIndex((item) => item.actionId === actionId)
+  if (index >= 0) confirmQueue.splice(index, 1)
+}
+
+function shiftNextConfirm(): ChatActionCard | null {
+  while (confirmQueue.length) {
+    const next = confirmQueue.shift()
+    if (next && (!next.status || next.status === 'PENDING')) {
+      return next
+    }
+  }
+  return null
+}
+
+function enqueueActionConfirm(act: ChatActionCard) {
+  if (act.status && act.status !== 'PENDING') return
+  if (activeConfirm.value?.actionId === act.actionId || confirmQueue.some((item) => item.actionId === act.actionId)) {
+    return
+  }
+  if (activeConfirm.value || confirmDialogVisible.value) {
+    confirmQueue.push(act)
+    return
+  }
+  activeConfirm.value = act
+  confirmDialogVisible.value = true
+}
+
+async function handleConfirmActiveAction() {
+  const act = activeConfirm.value
+  if (!act || confirmSubmitting.value) return
+  if (act.status && act.status !== 'PENDING') {
+    confirmDialogVisible.value = false
+    return
+  }
+  confirmSubmitting.value = true
   act.loading = true
   try {
     const res = await confirmAgentAction(act.actionId)
     act.status = 'CONFIRMED'
     act.resultText = JSON.stringify(res.data?.result ?? res.data)
     ElMessage.success('操作已执行')
+    confirmDialogVisible.value = false
+  } catch {
+    // 错误已由请求拦截器提示
+  } finally {
+    act.loading = false
+    confirmSubmitting.value = false
+  }
+}
+
+async function rejectAction(act: ChatActionCard): Promise<boolean> {
+  if (act.loading) return false
+  act.loading = true
+  try {
+    await rejectAgentAction(act.actionId)
+    act.status = 'REJECTED'
+    removeQueuedConfirm(act.actionId)
+    ElMessage.info('操作已取消')
+    if (activeConfirm.value?.actionId === act.actionId) {
+      confirmDialogVisible.value = false
+    }
+    return true
+  } catch {
+    return false
   } finally {
     act.loading = false
   }
 }
 
 async function handleRejectAction(act: ChatActionCard) {
-  act.loading = true
-  try {
-    await rejectAgentAction(act.actionId)
-    act.status = 'REJECTED'
-    ElMessage.info('操作已取消')
-  } finally {
-    act.loading = false
+  if (confirmSubmitting.value && activeConfirm.value?.actionId === act.actionId) return
+  await rejectAction(act)
+}
+
+async function handleRejectActiveAction() {
+  const act = activeConfirm.value
+  if (!act || confirmSubmitting.value) return
+  if (act.status && act.status !== 'PENDING') {
+    confirmDialogVisible.value = false
+    return
   }
+  confirmSubmitting.value = true
+  try {
+    await rejectAction(act)
+  } finally {
+    confirmSubmitting.value = false
+  }
+}
+
+function handleConfirmDialogClosed() {
+  activeConfirm.value = null
+  const next = shiftNextConfirm()
+  if (!next) return
+  nextTick(() => {
+    if (confirmDialogVisible.value) return
+    activeConfirm.value = next
+    confirmDialogVisible.value = true
+  })
 }
 
 defineExpose({
@@ -1197,6 +1358,43 @@ onMounted(() => loadMeta(true))
 .action-buttons {
   display: flex;
   gap: 8px;
+}
+
+.confirm-dialog-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: #111827;
+  margin-bottom: 6px;
+}
+
+.confirm-dialog-summary {
+  font-size: 13px;
+  color: #4b5563;
+  margin-bottom: 14px;
+}
+
+.confirm-dialog-fields {
+  margin: 0;
+  border-top: 1px solid #eef0f3;
+}
+
+.confirm-dialog-field {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid #eef0f3;
+  font-size: 13px;
+}
+
+.confirm-dialog-field dt {
+  color: #6b7280;
+}
+
+.confirm-dialog-field dd {
+  margin: 0;
+  color: #1f2937;
+  word-break: break-word;
 }
 
 .scroll-bottom-btn {

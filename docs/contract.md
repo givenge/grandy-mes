@@ -42,7 +42,7 @@
     - `text_delta`：`{"delta": "..."}`（增量文本）
     - `tool_start`：`{"toolCallId": "...", "name": "...", "input": {...}}`
     - `tool_result`：`{"toolCallId": "...", "name": "...", "status": "SUCCESS|ERROR", "summary": "..."}`
-    - `action_confirm`：`{"actionId": "...", "toolName": "...", "title": "...", "payload": {...}}`（写操作人工确认请求）
+    - `action_confirm`：`{"actionId": "...", "toolName": "...", "title": "...", "payload": {...}}`（写操作权限校验通过后下发的人工确认请求，前端弹出确认弹窗）
     - `done`：`{"sessionId": "...", "replyId": "..."}`
     - `error`：`{"message": "..."}`
 - `POST /mes/agent/action/{actionId}/confirm` / `reject`：用户在前端确认或拒绝待执行的写操作，后端校验归属用户与 Sa-Token 权限后执行或取消，并返回结果。

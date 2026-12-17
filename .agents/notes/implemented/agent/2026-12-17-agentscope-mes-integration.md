@@ -16,7 +16,7 @@
    - 理由：本项目自身已是 Spring Boot 业务系统，不需要本地文件系统 Workspace/Sandbox/Shell 执行；`ReActAgent` + `Toolkit` + `RedisAgentStateStore` 更轻量、安全且无 Spring Boot 4 自动装配版本冲突风险。
 2. **模型层**：使用 `OpenAIChatModel.builder()` 手动注入配置（`baseUrl`、`apiKey`、`modelName`），避免直接依赖可能绑定 Spring Boot 3 的 `agentscope-openai-spring-boot-starter`。
    - 实现入口：`grandy-web/src/main/java/com/grandy/web/agent/MesAgentService.java`、`MesAgentProperties.java`
-3. **写操作安全边界**：只读工具标记 `readOnly = true` 直接执行；写操作工具不直接落库，而是通过 `MesAgentActionService` 生成待确认动作（持久化到 Redis，绑定 `userId`、`sessionId`、所需权限标识与参数快照），通过 SSE `action_confirm` 事件推给前端，用户确认后经 `/mes/agent/action/{actionId}/confirm` 二次校验 Sa-Token 权限并调用对应 MES Service 落库。
+3. **写操作安全边界**：只读工具标记 `readOnly = true` 直接执行；写操作工具不直接落库，而是通过 `MesAgentActionService` 先校验登录用户与业务权限，通过后才生成待确认动作（持久化到 Redis，绑定 `userId`、`sessionId`、所需权限标识与参数快照），再经 SSE `action_confirm` 事件推给前端弹出确认弹窗，用户确认后经 `/mes/agent/action/{actionId}/confirm` 二次校验 Sa-Token 权限并调用对应 MES Service 落库。请求上下文通过 AgentScope `RuntimeContext` 按类型注入工具方法，避免异步调度线程中 `ThreadLocal` 丢失。
    - 规范入口：`docs/contract.md`；验证记录：`docs/validation.md`
 
 ## Alternatives considered
@@ -28,5 +28,5 @@
 ## Consequences
 
 - **收益**：依赖精简、与 Spring Boot 4 / Java 25 兼容；多用户会话通过 Redis 隔离；所有写操作具备明确的权限校验、人工确认与审计轨迹。
-- **代价**：需自行维护确认动作的 Redis 暂存与前端确认卡片交互；暂不启用 AgentScope Harness 的文件系统 Skill/Subagent。
+- **代价**：需自行维护确认动作的 Redis 暂存与前端确认弹窗交互；暂不启用 AgentScope Harness 的文件系统 Skill/Subagent。
 - **重评条件**：若后续需要多 Agent 编排（如独立排产规划 Agent + 质检诊断 Agent 协作）或长程后台巡检任务，可再评估升级引入 `agentscope-harness` 或 AgentScope Durable。

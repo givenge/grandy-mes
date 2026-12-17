@@ -84,6 +84,41 @@ class MesAgentActionServiceTest {
     }
 
     @Test
+    void confirmAction_acceptsWildcardPermission() {
+        AgentRequestContext ctx = new AgentRequestContext(
+                10L, "planner", "s3", false, Set.of("mes:agent:action", "mes:workOrder:add")
+        );
+        MesAgentActionService.PendingAction pending = actionService.createPendingAction(
+                ctx, "draft_work_order", "mes:workOrder:add",
+                "创建生产工单草稿", "物料1 数量100", Map.of("materialId", 1L, "planQty", 100)
+        );
+
+        when(workOrderService.insertMesWorkOrder(any())).thenReturn(999L);
+        Map<String, Object> confirmed = actionService.confirmAction(
+                pending.getActionId(), 10L, false, Set.of("*")
+        );
+
+        assertEquals("CONFIRMED", confirmed.get("status"));
+        verify(workOrderService, times(1)).insertMesWorkOrder(any());
+    }
+
+    @Test
+    void confirmAction_rejectsWhenRequiredPermissionMissing() {
+        AgentRequestContext ctx = new AgentRequestContext(
+                10L, "planner", "s4", false, Set.of("mes:agent:action", "mes:workOrder:add")
+        );
+        MesAgentActionService.PendingAction pending = actionService.createPendingAction(
+                ctx, "draft_work_order", "mes:workOrder:add",
+                "创建生产工单草稿", "物料1 数量100", Map.of("materialId", 1L, "planQty", 100)
+        );
+
+        assertThrows(BusinessException.class, () -> actionService.confirmAction(
+                pending.getActionId(), 10L, false, Set.of("mes:agent:action")
+        ));
+        verify(workOrderService, never()).insertMesWorkOrder(any());
+    }
+
+    @Test
     void rejectPendingAction_marksRejected() {
         AgentRequestContext adminCtx = new AgentRequestContext(1L, "admin", "s2", true, Set.of());
         MesAgentActionService.PendingAction pending = actionService.createPendingAction(

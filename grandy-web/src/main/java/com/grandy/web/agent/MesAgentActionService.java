@@ -23,7 +23,7 @@ import java.util.concurrent.TimeUnit;
 /**
  * 受控写操作两段式确认服务：
  * 1. Agent 调用写工具时仅创建待确认动作并存入 Redis（不直接落库）；
- * 2. 前端展示确认卡片，用户点击确认后二次校验归属与权限再调用 MES Service 执行落库。
+ * 2. 前端弹出确认弹窗，用户确认后二次校验归属与权限再调用 MES Service 执行落库。
  * 决策依据见 .agents/notes/implemented/agent/2026-12-17-agentscope-mes-integration.md
  */
 @Service
@@ -109,7 +109,7 @@ public class MesAgentActionService {
         if (!"PENDING".equals(action.getStatus())) {
             throw new BusinessException(ResultCode.FAIL, "该操作已处理，当前状态: " + action.getStatus());
         }
-        boolean allowed = isAdmin || (perms != null && perms.contains("mes:agent:action") && perms.contains(action.getRequiredPermission()));
+        boolean allowed = isAdmin || (hasPermission(perms, "mes:agent:action") && hasPermission(perms, action.getRequiredPermission()));
         if (!allowed) {
             throw new BusinessException(ResultCode.FORBIDDEN, "当前账号缺少权限: " + action.getRequiredPermission());
         }
@@ -124,6 +124,10 @@ public class MesAgentActionService {
         resp.put("toolName", action.getToolName());
         resp.put("result", result);
         return resp;
+    }
+
+    private boolean hasPermission(Set<String> perms, String permission) {
+        return perms != null && (perms.contains("*") || perms.contains(permission));
     }
 
     public Map<String, Object> rejectAction(String actionId, long currentUserId, boolean isAdmin) {
