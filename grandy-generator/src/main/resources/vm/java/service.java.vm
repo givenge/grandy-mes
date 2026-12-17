@@ -1,0 +1,130 @@
+package ${packageName}.service;
+
+import java.util.Arrays;
+import java.util.List;
+
+import com.grandy.web.domain.PageQuery;
+import lombok.RequiredArgsConstructor;
+import org.babyfish.jimmer.sql.ast.mutation.SaveMode;
+import org.babyfish.jimmer.sql.JSqlClient;
+import org.springframework.stereotype.Service;
+import org.babyfish.jimmer.Page;
+import org.springframework.transaction.annotation.Transactional;
+import ${packageName}.domain.${ClassName};
+import ${packageName}.domain.${ClassName}Table;
+import ${packageName}.domain.dto.${ClassName}PageView;
+import ${packageName}.domain.dto.${ClassName}DetailView;
+import ${packageName}.domain.dto.${ClassName}Specification;
+import ${packageName}.domain.dto.${ClassName}SaveInput;
+import ${packageName}.domain.dto.${ClassName}UpdateInput;
+
+/**
+ * ${functionName}Service业务层处理
+ *
+ * @author ${author}
+ * @since ${datetime}
+ */
+@Service
+@RequiredArgsConstructor
+public class ${ClassName}Service {
+
+    private final JSqlClient sqlClient;
+
+    /**
+     * 查询${functionName}
+     *
+     * @param ${pkColumn.javaField} ${functionName}主键
+     * @return ${functionName}
+     */
+    public ${ClassName}DetailView select${ClassName}By${pkColumn.capJavaField}(${pkColumn.javaType} ${pkColumn.javaField}) {
+        return sqlClient.findById(${ClassName}DetailView.class,${pkColumn.javaField});
+    }
+    #set($queryColumns = [])
+    #foreach ($column in $columns)
+        #if($column.query)
+            #set($dummy = $queryColumns.add($column))
+        #end
+    #end
+
+    /**
+     * 查询${functionName}列表
+     *
+     * @param ${className} ${functionName}
+     * @return ${functionName}
+     */
+    public Page<${ClassName}PageView> select${ClassName}Page(${ClassName}Specification ${className}, PageQuery pageQuery) {
+        ${ClassName}Table table = ${ClassName}Table.$;
+        return sqlClient.createQuery(table)
+                .where(${className})
+                .orderBy(table.id().desc())
+                .select(table.fetch(${ClassName}PageView.class))
+                .fetchPage(pageQuery.getOffset(), pageQuery.getPageSize());
+    }
+
+    /**
+     * 查询${functionName}列表
+     *
+     * @param ${className} ${functionName}
+     * @return ${functionName}
+     */
+    public List<${ClassName}PageView> select${ClassName}List(${ClassName}Specification ${className}) {
+        ${ClassName}Table table = ${ClassName}Table.$;
+        return sqlClient.createQuery(table)
+                .where(${className})
+                .orderBy(table.id().desc())
+                .select(table.fetch(${ClassName}PageView.class))
+                .execute();
+    }
+
+
+    /**
+     * 新增${functionName}
+     *
+     * @param ${className} ${functionName}
+     * @return 结果
+     */
+    public ${pkColumn.javaType} insert${ClassName}(${ClassName}SaveInput ${className}) {
+        ${ClassName} entity = sqlClient.saveCommand(${className}.toEntity())
+                .setMode(SaveMode.INSERT_ONLY)
+                .execute()
+                .getModifiedEntity();
+        return entity.id();
+    }
+
+    /**
+     * 修改${functionName}
+     *
+     * @param ${className} ${functionName}
+     * @return 结果
+     */
+    public Boolean update${ClassName}(${ClassName}UpdateInput ${className}) {
+        return sqlClient.saveCommand(${className}.toEntity())
+                .setMode(SaveMode.UPDATE_ONLY)
+                .execute()
+                .getTotalAffectedRowCount() > 0;
+    }
+
+    /**
+     * 批量删除${functionName}
+     *
+     * @param ${pkColumn.javaField}s 需要删除的${functionName}主键
+     * @return 结果
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public Boolean delete${ClassName}By${pkColumn.capJavaField}s(${pkColumn.javaType}[] ${pkColumn.javaField}s) {
+        return sqlClient.deleteByIds(${ClassName}. class,Arrays.asList(${pkColumn.javaField}s))
+                    .getTotalAffectedRowCount() > 0;
+    }
+
+    /**
+     * 删除${functionName}信息
+     *
+     * @param ${pkColumn.javaField} ${functionName}主键
+     * @return 结果
+     */
+    public Boolean delete${ClassName}By${pkColumn.capJavaField}(${pkColumn.javaType} ${pkColumn.javaField}) {
+        return sqlClient.deleteById(${ClassName}. class, ${pkColumn.javaField})
+                    .getTotalAffectedRowCount() > 0;
+    }
+
+}

@@ -1,0 +1,37 @@
+# Git 相关
+.git
+.gitignore
+**/application-dev.yml
+
+# IDE 相关
+.idea
+*.iml
+.vscode
+.classpath
+.project
+.settings
+
+# 构建产物
+# 忽略 target 目录下的所有内容，但保留 jar 包
+**/target/*
+!**/target/*.jar
+
+# 日志文件
+logs/
+*.log
+
+# 系统文件
+.DS_Store
+Thumbs.db
+
+# 文档
+*.md
+!Readme.md
+
+# 脚本文件
+run.sh
+
+# Docker 相关
+Dockerfile
+docker-compose.yml
+.dockerignore

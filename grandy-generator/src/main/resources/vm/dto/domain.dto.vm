@@ -1,0 +1,59 @@
+export ${packageName}.domain.${ClassName}
+    -> package ${packageName}.domain.dto
+
+import com.fasterxml.jackson.annotation.JsonFormat
+
+specification ${ClassName}Specification {
+    #allScalars
+}
+
+${ClassName}PageView {
+#foreach ($column in $columns)
+    #if($column.list)
+        #set($parentheseIndex=$column.columnComment.indexOf("（"))
+        #if($parentheseIndex != -1)
+            #set($comment=$column.columnComment.substring(0, $parentheseIndex))
+        #else
+            #set($comment=$column.columnComment)
+        #end
+    #if($column.javaType == 'LocalDate')
+    @JsonFormat(pattern = "yyyy-MM-dd", timezone = "GMT+8")
+    #end
+    #if($column.javaType == 'LocalDateTime')
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
+    #end
+    $column.javaField
+    #end
+#end
+}
+
+${ClassName}DetailView {
+#foreach ($column in $columns)
+    #if($column.edit)
+    #if($column.javaType == 'LocalDate')
+    @JsonFormat(pattern = "yyyy-MM-dd", timezone = "GMT+8")
+    #end
+    #if($column.javaType == 'LocalDateTime')
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
+    #end
+    $column.javaField
+    #end
+#end
+}
+
+input ${ClassName}SaveInput {
+#foreach ($column in $columns)
+    #if($column.insert)
+    $column.javaField
+    #end
+#end
+}
+
+input ${ClassName}UpdateInput {
+#foreach ($column in $columns)
+    #if($column.edit)
+    $column.javaField
+    #end
+#end
+}
+

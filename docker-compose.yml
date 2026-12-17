@@ -1,0 +1,21 @@
+version: '3.8'
+
+services:
+  # 应用服务
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: grandy-mes
+    ports:
+      - "9301:8080"
+    environment:
+      # 使用 Docker 环境配置
+      - SPRING_PROFILES_ACTIVE=docker
+      # 如果需要覆盖 Docker 配置文件中的某些值，可以在这里添加
+      # 例如：
+      # - SPRING_DATASOURCE_PASSWORD=your_password
+    volumes:
+      # 日志持久化
+      - ./logs:/app/logs
+    restart: unless-stopped

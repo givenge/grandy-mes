@@ -1,0 +1,25 @@
+export com.grandy.web.domain.Menu
+
+input MenuInput {
+    #allScalars
+    flat(parent){
+        id as parentId
+    }
+}
+
+specification MenuSpecification {
+    menuName
+    menuType
+    flat(parent){
+        id as parentId
+    }
+    status
+}
+
+MenuTreeView {
+    #allScalars
+    children*
+    flat(parent){
+        id as parentId
+    }
+}

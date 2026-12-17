@@ -1,0 +1,83 @@
+package ${packageName}.controller;
+
+
+import com.grandy.framework.domain.Result;
+import com.grandy.web.domain.PageQuery;
+import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+import com.grandy.framework.annotation.Log;
+import com.grandy.framework.enums.BusinessType;
+import ${packageName}.domain.dto.${ClassName}PageView;
+import ${packageName}.domain.dto.${ClassName}DetailView;
+import ${packageName}.domain.dto.${ClassName}Specification;
+import ${packageName}.domain.dto.${ClassName}SaveInput;
+import ${packageName}.domain.dto.${ClassName}UpdateInput;
+import ${packageName}.service.${ClassName}Service;
+import org.babyfish.jimmer.Page;
+
+
+/**
+ * ${functionName}Controller
+ *
+ * @author ${author}
+ * @since ${datetime}
+ */
+@RestController
+@RequiredArgsConstructor
+@RequestMapping("/${className}")
+public class ${ClassName}Controller {
+    private final ${ClassName}Service ${className}Service;
+
+    /**
+     * 查询${functionName}列表
+     */
+    @GetMapping("/page")
+    public Result<Page<${ClassName}PageView>> page(${ClassName}Specification ${className}, PageQuery pageQuery) {
+        Page<${ClassName}PageView> page = ${className}Service.select${ClassName}Page(${className}, pageQuery);
+        return Result.ok(page);
+    }
+
+
+
+    /**
+     * 获取${functionName}详细信息
+     */
+    @GetMapping(value = "/{${pkColumn.javaField}}")
+    public Result<${ClassName}DetailView> getInfo(@PathVariable("${pkColumn.javaField}") ${pkColumn.javaType} ${pkColumn.javaField}) {
+        return Result.ok(${className}Service.select${ClassName}By${pkColumn.capJavaField}(${pkColumn.javaField}));
+    }
+
+    /**
+     * 新增${functionName}
+     */
+    @Log(title = "${functionName}", businessType = BusinessType.INSERT)
+    @PostMapping
+    public Result<${pkColumn.javaType}> add(@RequestBody ${ClassName}SaveInput ${className}) {
+        return Result.ok(${className}Service.insert${ClassName}(${className})) ;
+    }
+
+    /**
+     * 修改${functionName}
+     */
+    @Log(title = "${functionName}", businessType = BusinessType.UPDATE)
+    @PutMapping
+    public Result<Void> edit(@RequestBody ${ClassName}UpdateInput ${className}) {
+        return ${className}Service.update${ClassName}(${className}) ? Result.ok() : Result.fail();
+    }
+
+    /**
+     * 删除${functionName}
+     */
+    @Log(title = "${functionName}", businessType = BusinessType.DELETE)
+    @DeleteMapping("/{${pkColumn.javaField}s}")
+    public Result<Void> remove(@PathVariable ${pkColumn.javaType}[] ${pkColumn.javaField}s) {
+        return ${className}Service.delete${ClassName}By${pkColumn.capJavaField}s(${pkColumn.javaField}s) ? Result.ok() : Result.fail();
+    }
+}

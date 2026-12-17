@@ -1,0 +1,4 @@
+interface:
+  display_name: "Jimmer 开发"
+  short_description: "Jimmer ORM 建模、DTO 语义、查询、关联保存与 Spring 集成指南"
+  default_prompt: "使用 $jimmer-skills 为这个 Java 或 Kotlin 项目实现并验证 Jimmer 数据访问功能。"

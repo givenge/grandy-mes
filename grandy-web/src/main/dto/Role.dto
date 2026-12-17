@@ -1,0 +1,25 @@
+export com.grandy.web.domain.Role
+
+input RoleInput {
+    #allScalars
+    id?
+    id(menus) as menuIds
+}
+
+specification RoleSpecification {
+    like(roleName)
+    roleKey
+    status
+}
+
+RoleView {
+    #allScalars
+    flat(createBy) {
+        userName as createBy
+    }
+
+    flat(updateBy) {
+        userName as updateBy
+    }
+
+}

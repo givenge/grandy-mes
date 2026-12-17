@@ -1,0 +1,57 @@
+import request from '@/utils/request'
+import type { Result, Page, PageQuery } from '@/types/common'
+
+/**
+ * 分页查询${functionName}
+ */
+export function get${ClassName}Page(
+    params: any & PageQuery
+): Promise<Result<Page<any>>> {
+    return request({
+        url: '/${className}/page',
+        method: 'get',
+        params
+    })
+}
+
+/**
+ * 获取${functionName}详情
+ */
+export function get${ClassName}ById(${pkColumn.javaField}: number | string): Promise<Result<any>> {
+    return request({
+        url: `/${className}/${${pkColumn.javaField}}`,
+        method: 'get'
+    })
+}
+
+/**
+ * 添加${functionName}
+ */
+export function add${ClassName}(data: any): Promise<Result<void>> {
+    return request({
+        url: `/${className}`,
+        method: 'post',
+        data
+    })
+}
+
+/**
+ * 更新${functionName}
+ */
+export function update${ClassName}(data: any): Promise<Result<void>> {
+    return request({
+        url: `/${className}`,
+        method: 'put',
+        data
+    })
+}
+
+/**
+ * 删除${functionName}
+ */
+export function delete${ClassName}(${pkColumn.javaField}s: string | number): Promise<Result<void>> {
+    return request({
+        url: `/${className}/${${pkColumn.javaField}s}`,
+        method: 'delete'
+    })
+}

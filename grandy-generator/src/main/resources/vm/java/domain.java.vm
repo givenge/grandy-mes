@@ -1,0 +1,53 @@
+package ${packageName}.domain;
+
+#foreach ($import in $importList)
+import ${import};
+#end
+import com.grandy.web.domain.BaseEntity;
+import jakarta.annotation.Nullable;
+import org.babyfish.jimmer.sql.*;
+
+/**
+ * ${functionName}对象 ${tableName}
+ *
+ * @author ${author}
+ * @since ${datetime}
+ */
+@Entity
+@Table(name = "${tableName}")
+public interface ${ClassName} extends BaseEntity {
+
+#foreach ($column in $columns)
+#if(!$column.superColumn)
+    /**
+     * $column.columnComment
+     */
+#if($column.pk)
+    @Id
+    #if($column.javaType == 'String')
+    @GeneratedValue(generatorType = UUIDGenerator.class)
+    #elseif($column.javaType == 'Long' || $column.javaType == 'Integer')
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    #end
+#end
+#if(!$column.required)
+    @Nullable
+#end
+#if($column.javaField=='delFlag')
+    @Default("0")
+    @LogicalDeleted("2")
+#end
+    #if($column.pk && ($column.javaType == 'Long' || $column.javaType == 'Integer'))
+    int ##
+    #elseif($column.isRequired && $column.javaType == 'Long')
+    long ##
+    #elseif($column.isRequired && $column.javaType == 'Integer')
+    int ##
+    #else
+    $column.javaType ##
+    #end##
+${column.javaField}();
+
+#end
+#end
+}

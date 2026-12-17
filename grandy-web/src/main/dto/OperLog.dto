@@ -1,0 +1,20 @@
+export com.grandy.framework.domain.OperLog
+
+
+specification OperLogSpecification {
+    operName
+    operatorType
+    businessType
+}
+
+OperLogView {
+    #allScalars
+}
+
+OperLogPageView {
+    #allScalars
+}
+
+OperLogDetailView {
+    #allScalars
+}
