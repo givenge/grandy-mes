@@ -4,8 +4,8 @@ package ${packageName}.domain;
 import ${import};
 #end
 import com.grandy.web.domain.BaseEntity;
-import jakarta.annotation.Nullable;
 import org.babyfish.jimmer.sql.*;
+import org.springframework.lang.Nullable;
 
 /**
  * ${functionName}对象 ${tableName}
@@ -37,11 +37,13 @@ public interface ${ClassName} extends BaseEntity {
     @Default("0")
     @LogicalDeleted("2")
 #end
-    #if($column.pk && ($column.javaType == 'Long' || $column.javaType == 'Integer'))
-    int ##
-    #elseif($column.isRequired && $column.javaType == 'Long')
+    #if($column.pk && $column.javaType == 'Long')
     long ##
-    #elseif($column.isRequired && $column.javaType == 'Integer')
+    #elseif($column.pk && $column.javaType == 'Integer')
+    int ##
+    #elseif($column.required && $column.javaType == 'Long')
+    long ##
+    #elseif($column.required && $column.javaType == 'Integer')
     int ##
     #else
     $column.javaType ##

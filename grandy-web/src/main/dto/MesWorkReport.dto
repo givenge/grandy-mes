@@ -1,0 +1,75 @@
+export com.grandy.web.domain.MesWorkReport
+    -> package com.grandy.web.domain.dto
+
+import com.fasterxml.jackson.annotation.JsonFormat
+import jakarta.validation.constraints.NotNull
+import jakarta.validation.constraints.PositiveOrZero
+
+specification MesWorkReportSpecification {
+    like(reportNo)
+    associatedIdEq(workOrder) as workOrderId
+    associatedIdEq(process) as processId
+    associatedIdEq(workstation) as workstationId
+    like(batchNo)
+}
+
+MesWorkReportPageView {
+    #allScalars
+    flat(workOrder) {
+        id as workOrderId
+        orderNo
+    }
+    flat(process) {
+        id as processId
+        processName
+    }
+    flat(workstation) {
+        id as workstationId
+        stationName
+    }
+}
+
+MesWorkReportDetailView {
+    #allScalars
+    flat(workOrder) {
+        id as workOrderId
+        orderNo
+    }
+    flat(process) {
+        id as processId
+        processName
+    }
+    flat(workstation) {
+        id as workstationId
+        stationName
+    }
+}
+
+input MesWorkReportSaveInput {
+    reportNo?
+    @NotNull(message = "生产工单不能为空")
+    id(workOrder) as workOrderId
+    id(process) as processId
+    id(workstation) as workstationId
+    operatorName
+    @NotNull(message = "合格数量不能为空")
+    @PositiveOrZero(message = "合格数量不能为负数")
+    qualifiedQty
+    @PositiveOrZero(message = "不良数量不能为负数")
+    unqualifiedQty?
+    @PositiveOrZero(message = "工时不能为负数")
+    workHours?
+    batchNo
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
+    reportTime?
+    remark
+}
+
+input MesWorkReportUpdateInput {
+    @NotNull(message = "报工ID不能为空")
+    id
+    operatorName
+    workHours
+    batchNo
+    remark
+}

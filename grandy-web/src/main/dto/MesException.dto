@@ -1,0 +1,80 @@
+export com.grandy.web.domain.MesException
+    -> package com.grandy.web.domain.dto
+
+import com.fasterxml.jackson.annotation.JsonFormat
+import jakarta.validation.constraints.NotBlank
+import jakarta.validation.constraints.NotNull
+
+specification MesExceptionSpecification {
+    like(exceptionNo)
+    like(title)
+    exceptionType
+    severity
+    status
+    associatedIdEq(workOrder) as workOrderId
+}
+
+MesExceptionPageView {
+    #allScalars
+    flat(workOrder) {
+        id as workOrderId
+        orderNo
+    }
+    flat(workstation) {
+        id as workstationId
+        stationName
+    }
+    flat(equipment) {
+        id as equipmentId
+        equipmentName
+    }
+}
+
+MesExceptionDetailView {
+    #allScalars
+    flat(workOrder) {
+        id as workOrderId
+        orderNo
+    }
+    flat(workstation) {
+        id as workstationId
+        stationName
+    }
+    flat(equipment) {
+        id as equipmentId
+        equipmentName
+    }
+}
+
+input MesExceptionSaveInput {
+    exceptionNo?
+    @NotBlank(message = "异常标题不能为空")
+    title
+    exceptionType?
+    severity?
+    id(workOrder) as workOrderId
+    id(workstation) as workstationId
+    id(equipment) as equipmentId
+    description
+    reporterName
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
+    occurTime?
+    remark
+}
+
+input MesExceptionUpdateInput {
+    @NotNull(message = "异常ID不能为空")
+    id
+    title
+    exceptionType
+    severity
+    description
+    handlerName
+    handleResult
+    remark
+}
+
+MesExceptionHandleInput {
+    handlerName: String?
+    handleResult: String?
+}

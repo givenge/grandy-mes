@@ -79,3 +79,21 @@ management:
     web:
       exposure:
         include: health
+
+# MES Agent (OpenAI 兼容接口: OpenAI / DeepSeek / 通义千问 / Ollama)
+mes:
+  agent:
+    enabled: true
+    base-url: https://api.deepseek.com/v1
+    api-key: your_llm_api_key
+    model-name: deepseek-chat
+    inspection:
+      enabled: true
+      cron: "0 0 8,14,20 * * ?"
+  mqtt:
+    enabled: false
+    broker-url: tcp://127.0.0.1:1883
+    client-id: grandy-mes-oee-subscriber
+    topic: grandy/mes/equipment/+/telemetry
+    username: ""
+    password: ""

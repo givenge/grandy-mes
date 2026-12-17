@@ -42,3 +42,23 @@ logging:
   level:
     com.grandy: debug
     org.springframework: warn
+
+mes:
+  agent:
+    enabled: ${MES_AGENT_ENABLED:true}
+    base-url: ${MES_AGENT_BASE_URL:https://api.openai.com/v1}
+    api-key: ${MES_AGENT_API_KEY:}
+    model-name: ${MES_AGENT_MODEL:gpt-4o-mini}
+    max-iters: ${MES_AGENT_MAX_ITERS:8}
+    session-key-prefix: "grandy:mes:agent:session:"
+    action-ttl-seconds: 600
+    inspection:
+      enabled: ${MES_INSPECTION_ENABLED:true}
+      cron: "${MES_INSPECTION_CRON:0 0 8,14,20 * * ?}"
+  mqtt:
+    enabled: ${MES_MQTT_ENABLED:false}
+    broker-url: ${MES_MQTT_BROKER_URL:tcp://127.0.0.1:1883}
+    client-id: ${MES_MQTT_CLIENT_ID:grandy-mes-oee-subscriber}
+    topic: ${MES_MQTT_TOPIC:grandy/mes/equipment/+/telemetry}
+    username: ${MES_MQTT_USERNAME:}
+    password: ${MES_MQTT_PASSWORD:}

@@ -1,0 +1,15 @@
+export com.grandy.web.domain.MesInspectTemplateItem
+    -> package com.grandy.web.domain.dto
+
+specification MesInspectTemplateItemSpecification {
+    associatedIdEq(template) as templateId
+    like(itemName)
+}
+
+MesInspectTemplateItemPageView {
+    #allScalars
+}
+
+MesInspectTemplateItemDetailView {
+    #allScalars
+}

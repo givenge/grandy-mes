@@ -1,0 +1,119 @@
+export com.grandy.web.domain.MesDispatchTask
+    -> package com.grandy.web.domain.dto
+
+import jakarta.validation.constraints.NotNull
+
+specification MesDispatchTaskSpecification {
+    like(taskNo)
+    associatedIdEq(workOrder) as workOrderId
+    associatedIdEq(process) as processId
+    associatedIdEq(workshop) as workshopId
+    associatedIdEq(workstation) as workstationId
+    shiftName
+    like(operatorName)
+    status
+}
+
+MesDispatchTaskPageView {
+    #allScalars
+    flat(workOrder) {
+        id as workOrderId
+        orderNo
+        flat(material) {
+            materialCode
+            materialName
+        }
+    }
+    flat(process) {
+        id as processId
+        processCode
+        processName
+        sopTitle
+        sopUrl
+        sopContent
+    }
+    flat(workshop) {
+        id as workshopId
+        workshopName
+    }
+    flat(workstation) {
+        id as workstationId
+        stationCode
+        stationName
+    }
+    flat(equipment) {
+        id as equipmentId
+        equipmentName
+    }
+}
+
+MesDispatchTaskDetailView {
+    #allScalars
+    flat(workOrder) {
+        id as workOrderId
+        orderNo
+    }
+    flat(process) {
+        id as processId
+        processCode
+        processName
+        sopTitle
+        sopUrl
+        sopContent
+    }
+    flat(workshop) {
+        id as workshopId
+        workshopName
+    }
+    flat(workstation) {
+        id as workstationId
+        stationCode
+        stationName
+    }
+    flat(equipment) {
+        id as equipmentId
+        equipmentName
+    }
+}
+
+input MesDispatchTaskSaveInput {
+    taskNo?
+    @NotNull(message = "生产工单不能为空")
+    id(workOrder) as workOrderId
+    @NotNull(message = "工序不能为空")
+    id(process) as processId
+    id(workshop) as workshopId
+    id(workstation) as workstationId
+    id(equipment) as equipmentId
+    shiftName?
+    operatorName
+    planQty?
+    completedQty?
+    @NotNull(message = "计划开始时间不能为空")
+    planStartTime
+    @NotNull(message = "计划结束时间不能为空")
+    planEndTime
+    priority?
+    status?
+    remark
+}
+
+input MesDispatchTaskUpdateInput {
+    @NotNull(message = "派工ID不能为空")
+    id
+    taskNo?
+    id(workOrder)? as workOrderId
+    id(process)? as processId
+    id(workshop) as workshopId
+    id(workstation) as workstationId
+    id(equipment) as equipmentId
+    shiftName?
+    operatorName
+    planQty?
+    completedQty?
+    planStartTime?
+    planEndTime?
+    priority?
+    status?
+    remark
+}

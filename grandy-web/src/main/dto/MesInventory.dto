@@ -1,0 +1,62 @@
+export com.grandy.web.domain.MesInventory
+    -> package com.grandy.web.domain.dto
+
+import jakarta.validation.constraints.NotNull
+
+specification MesInventorySpecification {
+    associatedIdEq(material) as materialId
+    associatedIdEq(workshop) as workshopId
+    like(location)
+    like(batchNo)
+}
+
+MesInventoryPageView {
+    #allScalars
+    flat(material) {
+        id as materialId
+        materialCode
+        materialName
+        unit
+        safetyStock
+    }
+    flat(workshop) {
+        id as workshopId
+        workshopName
+    }
+}
+
+MesInventoryDetailView {
+    #allScalars
+    flat(material) {
+        id as materialId
+        materialCode
+        materialName
+        unit
+        safetyStock
+    }
+    flat(workshop) {
+        id as workshopId
+        workshopName
+    }
+}
+
+input MesInventorySaveInput {
+    @NotNull(message = "物料不能为空")
+    id(material) as materialId
+    id(workshop) as workshopId
+    location?
+    batchNo?
+    qty?
+    lockedQty?
+    remark
+}
+
+input MesInventoryUpdateInput {
+    @NotNull(message = "库存ID不能为空")
+    id
+    location
+    batchNo
+    qty
+    lockedQty
+    remark
+}

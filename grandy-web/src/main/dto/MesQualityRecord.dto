@@ -1,0 +1,62 @@
+export com.grandy.web.domain.MesQualityRecord
+    -> package com.grandy.web.domain.dto
+
+import com.fasterxml.jackson.annotation.JsonFormat
+import jakarta.validation.constraints.NotNull
+
+specification MesQualityRecordSpecification {
+    like(recordNo)
+    associatedIdEq(workOrder) as workOrderId
+    inspectType
+    result
+}
+
+MesQualityRecordPageView {
+    #allScalars
+    flat(workOrder) {
+        id as workOrderId
+        orderNo
+    }
+    id(workReport) as workReportId
+}
+
+MesQualityRecordDetailView {
+    #allScalars
+    flat(workOrder) {
+        id as workOrderId
+        orderNo
+    }
+    id(workReport) as workReportId
+}
+
+input MesQualityRecordSaveInput {
+    recordNo?
+    @NotNull(message = "生产工单不能为空")
+    id(workOrder) as workOrderId
+    id(workReport) as workReportId
+    inspectType?
+    sampleQty?
+    qualifiedQty?
+    unqualifiedQty?
+    result?
+    defectReason
+    disposition
+    inspectorName
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
+    inspectTime?
+    remark
+}
+
+input MesQualityRecordUpdateInput {
+    @NotNull(message = "质检ID不能为空")
+    id
+    inspectType
+    sampleQty
+    qualifiedQty
+    unqualifiedQty
+    result
+    defectReason
+    disposition
+    inspectorName
+    remark
+}

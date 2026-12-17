@@ -1,0 +1,64 @@
+export com.grandy.web.domain.MesEquipmentOee
+    -> package com.grandy.web.domain.dto
+
+import jakarta.validation.constraints.NotNull
+
+specification MesEquipmentOeeSpecification {
+    associatedIdEq(equipment) as equipmentId
+    recordDate
+    shiftName
+    downtimeReason
+    sourceType
+}
+
+MesEquipmentOeePageView {
+    #allScalars
+    flat(equipment) {
+        id as equipmentId
+        equipmentCode
+        equipmentName
+        status as equipmentStatus
+    }
+}
+
+MesEquipmentOeeDetailView {
+    #allScalars
+    flat(equipment) {
+        id as equipmentId
+        equipmentCode
+        equipmentName
+        status as equipmentStatus
+    }
+}
+
+input MesEquipmentOeeSaveInput {
+    @NotNull(message = "设备不能为空")
+    id(equipment) as equipmentId
+    @NotNull(message = "统计日期不能为空")
+    recordDate
+    shiftName?
+    plannedMinutes?
+    downtimeMinutes?
+    downtimeReason
+    idealCycleSec?
+    totalOutput?
+    goodOutput?
+    sourceType?
+    remark
+}
+
+input MesEquipmentOeeUpdateInput {
+    @NotNull(message = "ID不能为空")
+    id
+    id(equipment)? as equipmentId
+    recordDate?
+    shiftName?
+    plannedMinutes?
+    downtimeMinutes?
+    downtimeReason
+    idealCycleSec?
+    totalOutput?
+    goodOutput?
+    sourceType?
+    remark
+}

@@ -58,7 +58,7 @@ public class ${ClassName}Service {
                 .where(${className})
                 .orderBy(table.id().desc())
                 .select(table.fetch(${ClassName}PageView.class))
-                .fetchPage(pageQuery.getOffset(), pageQuery.getPageSize());
+                .fetchPage(pageQuery.getOffset() / pageQuery.getPageSize(), pageQuery.getPageSize());
     }
 
     /**

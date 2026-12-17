@@ -85,3 +85,10 @@ management:
     web:
       exposure:
         include: health
+
+mes:
+  agent:
+    enabled: ${MES_AGENT_ENABLED:true}
+    base-url: ${MES_AGENT_BASE_URL:https://api.openai.com/v1}
+    api-key: ${MES_AGENT_API_KEY:}
+    model-name: ${MES_AGENT_MODEL:gpt-4o-mini}

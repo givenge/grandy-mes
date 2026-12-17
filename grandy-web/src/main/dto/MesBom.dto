@@ -1,0 +1,84 @@
+export com.grandy.web.domain.MesBom
+    -> package com.grandy.web.domain.dto
+
+import jakarta.validation.constraints.NotBlank
+import jakarta.validation.constraints.NotNull
+
+specification MesBomSpecification {
+    like(bomCode)
+    associatedIdEq(material) as materialId
+    version
+    status
+}
+
+MesBomPageView {
+    #allScalars
+    flat(material) {
+        id as materialId
+        materialCode
+        materialName
+        unit
+    }
+}
+
+MesBomDetailView {
+    #allScalars
+    flat(material) {
+        id as materialId
+        materialCode
+        materialName
+        unit
+    }
+    items {
+        id
+        flat(childMaterial) {
+            id as childMaterialId
+            materialCode as childMaterialCode
+            materialName as childMaterialName
+            unit as childUnit
+        }
+        quantity
+        lossRate
+        remark
+    }
+}
+
+input MesBomSaveInput {
+    @NotBlank(message = "BOM编码不能为空")
+    bomCode
+    @NotNull(message = "产品物料不能为空")
+    id(material) as materialId
+    version
+    defaultFlag
+    status
+    remark
+    items {
+        @NotNull(message = "子物料不能为空")
+        id(childMaterial) as childMaterialId
+        @NotNull(message = "单耗数量不能为空")
+        quantity
+        lossRate
+        remark
+    }
+}
+
+input MesBomUpdateInput {
+    @NotNull(message = "BOM ID不能为空")
+    id
+    @NotBlank(message = "BOM编码不能为空")
+    bomCode
+    @NotNull(message = "产品物料不能为空")
+    id(material) as materialId
+    version
+    defaultFlag
+    status
+    remark
+    items {
+        @NotNull(message = "子物料不能为空")
+        id(childMaterial) as childMaterialId
+        @NotNull(message = "单耗数量不能为空")
+        quantity
+        lossRate
+        remark
+    }
+}

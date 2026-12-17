@@ -9,6 +9,8 @@ import org.apache.velocity.app.Velocity;
 import java.io.File;
 import java.io.FileWriter;
 import java.io.StringWriter;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.PreparedStatement;
@@ -16,81 +18,133 @@ import java.sql.ResultSet;
 import java.util.*;
 
 public class Generator {
-    // Database connection details
-    private static final String URL = "jdbc:mysql://192.168.110.3:3306/water-manager?useUnicode=true&characterEncoding=utf8&zeroDateTimeBehavior=convertToNull&useSSL=true&serverTimezone=Asia/Shanghai";
-    private static final String USERNAME = "root";
-    private static final String PASSWORD = "wenge";
+    private static String dbUrl;
+    private static String dbUsername;
+    private static String dbPassword;
 
-    static void main() {
-        String tableName = "tb_room"; // Target table name
-        String tablePrefix = "tb_";
+    public static void main(String[] args) {
+        initDbConfig();
+        String tablePrefix = "";
+        boolean backendOnly = false;
+        List<String> tables = new ArrayList<>();
+        if (args != null && args.length > 0) {
+            for (String arg : args) {
+                if ("--backend-only".equals(arg)) {
+                    backendOnly = true;
+                } else if (arg.startsWith("--prefix=")) {
+                    tablePrefix = arg.substring("--prefix=".length());
+                } else if (StrUtil.isNotBlank(arg)) {
+                    tables.add(arg);
+                }
+            }
+        }
+        if (tables.isEmpty()) {
+            tables.add("mes_material");
+        }
         try {
             // 1. Initialize Velocity
             initVelocity();
 
-            // 2. Fetch Metadata from DB
-            Map<String, Object> tableInfo = getTableInfo(tableName, tablePrefix);
-            List<Map<String, Object>> columns = getColumns(tableName);
-            if (columns.isEmpty()) {
-                System.out.println("No columns found for table: " + tableName);
-                return;
-            }
-            tableInfo.put("columns", columns);
-
-            // Set additional properties for template
-            // TODO: Make these configurable or derived
-            String moduleName = "grandy-web"; // Module name (directory name)
-            String packageName = "com.grandy.web"; // Package name
-
-            tableInfo.put("packageName", packageName);
-            tableInfo.put("moduleName", moduleName); // Module name used in package/paths (e.g. system/user) - wait, user said "module name + package name", e.g. "grandy-web" module, "com.grandy.web" package.
-            // Let's adjust: moduleName for directory is "web".
-            // packageName is "com.grandy.web".
-            // businessName is "user".
-
-            tableInfo.put("businessName", tableName);
-            tableInfo.put("functionName", tableInfo.get("tableComment"));
-            tableInfo.put("author", "grandy");
-            tableInfo.put("datetime", DateUtil.now());
-
-            // 3. Prepare Context
-            VelocityContext context = prepareContext(tableInfo);
-
-            // 4. Render Templates
-            List<String> templates = new ArrayList<>();
-            templates.add("vm/java/domain.java.vm");
-            templates.add("vm/java/service.java.vm");
-            templates.add("vm/java/controller.java.vm");
-            templates.add("vm/dto/domain.dto.vm");
-            templates.add("vm/vue/api.ts.vm");
-            templates.add("vm/vue/index.vue.vm");
-
-            for (String template : templates) {
-                StringWriter sw = new StringWriter();
-                Template tpl = Velocity.getTemplate(template, "UTF-8");
-                tpl.merge(context, sw);
-
-                // 5. Write to File
-                String fileName = getFileName(template, tableInfo, moduleName);
-                if (fileName != null) {
-                    File file = new File(fileName);
-                    if (file.exists()) {
-                        System.out.println("File already exists, skip: " + fileName);
-                        continue;
-                    }
-                    // Ensure directory exists
-                    if (!file.getParentFile().exists()) {
-                        file.getParentFile().mkdirs();
-                    }
-                    try (FileWriter fw = new FileWriter(file)) {
-                        fw.write(sw.toString());
-                    }
-                    System.out.println("Generated: " + fileName);
+            try (Connection conn = DriverManager.getConnection(dbUrl, dbUsername, dbPassword)) {
+                for (String tableName : tables) {
+                    generateTable(conn, tableName, tablePrefix, backendOnly);
                 }
             }
-
         } catch (Exception e) {
             e.printStackTrace();
+            System.exit(1);
+        }
+    }
+
+    private static void initDbConfig() {
+        dbUrl = System.getenv("GENERATOR_DB_URL");
+        dbUsername = System.getenv("GENERATOR_DB_USERNAME");
+        dbPassword = System.getenv("GENERATOR_DB_PASSWORD");
+        if (StrUtil.isNotBlank(dbUrl) && StrUtil.isNotBlank(dbUsername)) {
+            return;
+        }
+        Path devYml = Path.of(System.getProperty("user.dir"), "grandy-web/src/main/resources/application-dev.yml");
+        if (!Files.exists(devYml)) {
+            devYml = Path.of("grandy-web/src/main/resources/application-dev.yml");
+        }
+        if (Files.exists(devYml)) {
+            try {
+                List<String> lines = Files.readAllLines(devYml);
+                for (String line : lines) {
+                    String trimmed = line.trim();
+                    if (StrUtil.isBlank(dbUrl) && trimmed.startsWith("url:") && trimmed.contains("jdbc:mysql:")) {
+                        dbUrl = trimmed.substring("url:".length()).trim();
+                    } else if (StrUtil.isBlank(dbUsername) && trimmed.startsWith("username:")) {
+                        dbUsername = trimmed.substring("username:".length()).trim();
+                    } else if (StrUtil.isBlank(dbPassword) && trimmed.startsWith("password:") && StrUtil.isNotBlank(dbUsername)) {
+                        dbPassword = trimmed.substring("password:".length()).trim();
+                        break;
+                    }
+                }
+            } catch (Exception e) {
+                throw new RuntimeException("Failed to read application-dev.yml for Generator DB config", e);
+            }
+        }
+        if (StrUtil.isBlank(dbUrl) || StrUtil.isBlank(dbUsername)) {
+            throw new IllegalStateException("Please configure GENERATOR_DB_URL / GENERATOR_DB_USERNAME / GENERATOR_DB_PASSWORD or local application-dev.yml");
+        }
+    }
+
+    private static void generateTable(Connection conn, String tableName, String tablePrefix, boolean backendOnly) throws Exception {
+        // 2. Fetch Metadata from DB
+        Map<String, Object> tableInfo = getTableInfo(conn, tableName, tablePrefix);
+        List<Map<String, Object>> columns = getColumns(conn, tableName);
+        if (columns.isEmpty()) {
+            System.out.println("No columns found for table: " + tableName);
+            return;
+        }
+        tableInfo.put("columns", columns);
+
+        String moduleName = "grandy-web";
+        String packageName = "com.grandy.web";
+
+        tableInfo.put("packageName", packageName);
+        tableInfo.put("moduleName", moduleName);
+        tableInfo.put("businessName", tableName);
+        tableInfo.put("functionName", tableInfo.get("tableComment"));
+        tableInfo.put("author", "grandy");
+        tableInfo.put("datetime", DateUtil.now());
+
+        // 3. Prepare Context
+        VelocityContext context = prepareContext(tableInfo);
+
+        // 4. Render Templates
+        List<String> templates = new ArrayList<>();
+        templates.add("vm/java/domain.java.vm");
+        templates.add("vm/java/service.java.vm");
+        templates.add("vm/java/controller.java.vm");
+        templates.add("vm/dto/domain.dto.vm");
+        if (!backendOnly) {
+            templates.add("vm/vue/api.ts.vm");
+            templates.add("vm/vue/index.vue.vm");
+        }
+
+        for (String template : templates) {
+            StringWriter sw = new StringWriter();
+            Template tpl = Velocity.getTemplate(template, "UTF-8");
+            tpl.merge(context, sw);
+
+            // 5. Write to File
+            String fileName = getFileName(template, tableInfo, moduleName);
+            if (fileName != null) {
+                File file = new File(fileName);
+                if (file.exists()) {
+                    System.out.println("File already exists, skip: " + fileName);
+                    continue;
+                }
+                if (!file.getParentFile().exists()) {
+                    file.getParentFile().mkdirs();
+                }
+                try (FileWriter fw = new FileWriter(file)) {
+                    fw.write(sw.toString());
+                }
+                System.out.println("Generated: " + fileName);
+            }
         }
     }
 
@@ -147,12 +201,11 @@ public class Generator {
         return null;
     }
 
-    private static Map<String, Object> getTableInfo(String tableName, String tablePrefix) throws Exception {
+    private static Map<String, Object> getTableInfo(Connection conn, String tableName, String tablePrefix) throws Exception {
         Map<String, Object> tableInfo = new HashMap<>();
         // Table prefix to remove
 
-        try (Connection conn = DriverManager.getConnection(URL, USERNAME, PASSWORD);
-             PreparedStatement ps = conn.prepareStatement("SELECT table_name, table_comment FROM information_schema.tables WHERE table_schema = (SELECT DATABASE()) AND table_name = ?")) {
+        try (PreparedStatement ps = conn.prepareStatement("SELECT table_name, table_comment FROM information_schema.tables WHERE table_schema = (SELECT DATABASE()) AND table_name = ?")) {
             ps.setString(1, tableName);
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
@@ -173,10 +226,9 @@ public class Generator {
         return tableInfo;
     }
 
-    private static List<Map<String, Object>> getColumns(String tableName) throws Exception {
+    private static List<Map<String, Object>> getColumns(Connection conn, String tableName) throws Exception {
         List<Map<String, Object>> columns = new ArrayList<>();
-        try (Connection conn = DriverManager.getConnection(URL, USERNAME, PASSWORD);
-             PreparedStatement ps = conn.prepareStatement("SELECT column_name, data_type, column_comment, column_key, extra, is_nullable FROM information_schema.columns WHERE table_schema = (SELECT DATABASE()) AND table_name = ? ORDER BY ordinal_position")) {
+        try (PreparedStatement ps = conn.prepareStatement("SELECT column_name, data_type, column_comment, column_key, extra, is_nullable FROM information_schema.columns WHERE table_schema = (SELECT DATABASE()) AND table_name = ? ORDER BY ordinal_position")) {
             ps.setString(1, tableName);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {

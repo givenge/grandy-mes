@@ -1,0 +1,56 @@
+export com.grandy.web.domain.MesWorkstation
+    -> package com.grandy.web.domain.dto
+
+import jakarta.validation.constraints.NotBlank
+import jakarta.validation.constraints.NotNull
+
+specification MesWorkstationSpecification {
+    like(stationCode)
+    like(stationName)
+    associatedIdEq(workshop) as workshopId
+    status
+}
+
+MesWorkstationPageView {
+    #allScalars
+    flat(workshop) {
+        id as workshopId
+        workshopCode
+        workshopName
+    }
+}
+
+MesWorkstationDetailView {
+    #allScalars
+    flat(workshop) {
+        id as workshopId
+        workshopCode
+        workshopName
+    }
+}
+
+input MesWorkstationSaveInput {
+    @NotBlank(message = "工位编码不能为空")
+    stationCode
+    @NotBlank(message = "工位名称不能为空")
+    stationName
+    @NotNull(message = "所属车间不能为空")
+    id(workshop) as workshopId
+    stationType
+    status
+    remark
+}
+
+input MesWorkstationUpdateInput {
+    @NotNull(message = "工位ID不能为空")
+    id
+    @NotBlank(message = "工位编码不能为空")
+    stationCode
+    @NotBlank(message = "工位名称不能为空")
+    stationName
+    @NotNull(message = "所属车间不能为空")
+    id(workshop) as workshopId
+    stationType
+    status
+    remark
+}

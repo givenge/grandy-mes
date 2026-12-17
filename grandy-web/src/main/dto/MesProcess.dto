@@ -1,0 +1,50 @@
+export com.grandy.web.domain.MesProcess
+    -> package com.grandy.web.domain.dto
+
+import jakarta.validation.constraints.NotBlank
+import jakarta.validation.constraints.NotNull
+
+specification MesProcessSpecification {
+    like(processCode)
+    like(processName)
+    processType
+    status
+}
+
+MesProcessPageView {
+    #allScalars
+}
+
+MesProcessDetailView {
+    #allScalars
+}
+
+input MesProcessSaveInput {
+    @NotBlank(message = "工序编码不能为空")
+    processCode
+    @NotBlank(message = "工序名称不能为空")
+    processName
+    processType
+    standardTime
+    sopTitle
+    sopUrl
+    sopContent
+    status
+    remark
+}
+
+input MesProcessUpdateInput {
+    @NotNull(message = "工序ID不能为空")
+    id
+    @NotBlank(message = "工序编码不能为空")
+    processCode
+    @NotBlank(message = "工序名称不能为空")
+    processName
+    processType
+    standardTime
+    sopTitle
+    sopUrl
+    sopContent
+    status
+    remark
+}

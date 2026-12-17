@@ -1,0 +1,10 @@
+export com.grandy.web.domain.MesWorkOrder
+    -> package com.grandy.web.domain.dto
+
+import jakarta.validation.constraints.NotBlank
+
+AgentChatRequest {
+    sessionId: String?
+    @NotBlank(message = "消息内容不能为空")
+    message: String
+}

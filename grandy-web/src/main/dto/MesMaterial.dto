@@ -1,0 +1,48 @@
+export com.grandy.web.domain.MesMaterial
+    -> package com.grandy.web.domain.dto
+
+import jakarta.validation.constraints.NotBlank
+import jakarta.validation.constraints.NotNull
+
+specification MesMaterialSpecification {
+    like(materialCode)
+    like(materialName)
+    materialType
+    status
+}
+
+MesMaterialPageView {
+    #allScalars
+}
+
+MesMaterialDetailView {
+    #allScalars
+}
+
+input MesMaterialSaveInput {
+    @NotBlank(message = "物料编码不能为空")
+    materialCode
+    @NotBlank(message = "物料名称不能为空")
+    materialName
+    spec
+    materialType
+    unit
+    safetyStock
+    status
+    remark
+}
+
+input MesMaterialUpdateInput {
+    @NotNull(message = "物料ID不能为空")
+    id
+    @NotBlank(message = "物料编码不能为空")
+    materialCode
+    @NotBlank(message = "物料名称不能为空")
+    materialName
+    spec
+    materialType
+    unit
+    safetyStock
+    status
+    remark
+}

@@ -1,0 +1,88 @@
+export com.grandy.web.domain.MesRoute
+    -> package com.grandy.web.domain.dto
+
+import jakarta.validation.constraints.NotBlank
+import jakarta.validation.constraints.NotNull
+
+specification MesRouteSpecification {
+    like(routeCode)
+    like(routeName)
+    associatedIdEq(material) as materialId
+    status
+}
+
+MesRoutePageView {
+    #allScalars
+    flat(material) {
+        id as materialId
+        materialCode
+        materialName
+    }
+}
+
+MesRouteDetailView {
+    #allScalars
+    flat(material) {
+        id as materialId
+        materialCode
+        materialName
+    }
+    steps {
+        id
+        flat(process) {
+            id as processId
+            processCode
+            processName
+        }
+        stepOrder
+        standardTime
+        checkPoint
+        remark
+    }
+}
+
+input MesRouteSaveInput {
+    @NotBlank(message = "路线编码不能为空")
+    routeCode
+    @NotBlank(message = "路线名称不能为空")
+    routeName
+    @NotNull(message = "产品物料不能为空")
+    id(material) as materialId
+    version
+    defaultFlag
+    status
+    remark
+    steps {
+        @NotNull(message = "工序不能为空")
+        id(process) as processId
+        @NotNull(message = "步骤顺序不能为空")
+        stepOrder
+        standardTime
+        checkPoint
+        remark
+    }
+}
+
+input MesRouteUpdateInput {
+    @NotNull(message = "路线ID不能为空")
+    id
+    @NotBlank(message = "路线编码不能为空")
+    routeCode
+    @NotBlank(message = "路线名称不能为空")
+    routeName
+    @NotNull(message = "产品物料不能为空")
+    id(material) as materialId
+    version
+    defaultFlag
+    status
+    remark
+    steps {
+        @NotNull(message = "工序不能为空")
+        id(process) as processId
+        @NotNull(message = "步骤顺序不能为空")
+        stepOrder
+        standardTime
+        checkPoint
+        remark
+    }
+}

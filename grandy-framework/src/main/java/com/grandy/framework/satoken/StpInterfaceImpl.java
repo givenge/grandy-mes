@@ -24,6 +24,9 @@ public class StpInterfaceImpl implements StpInterface {
     @Override
     public List<String> getPermissionList(Object loginId, String loginType) {
         List<String> roleList = getRoleList(loginId, loginType);
+        if (roleList.contains("admin")) {
+            return List.of("*");
+        }
         List<String> permissionList = new ArrayList<>();
         for (String role : roleList) {
             Set<String> perms = rolePermsCacheService.getRolePerms(role);

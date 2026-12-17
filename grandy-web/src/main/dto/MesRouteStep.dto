@@ -1,0 +1,47 @@
+export com.grandy.web.domain.MesRouteStep
+    -> package com.grandy.web.domain.dto
+
+import jakarta.validation.constraints.NotNull
+
+specification MesRouteStepSpecification {
+    associatedIdEq(route) as routeId
+    associatedIdEq(process) as processId
+}
+
+MesRouteStepPageView {
+    #allScalars
+    id(route) as routeId
+    flat(process) {
+        id as processId
+        processCode
+        processName
+    }
+}
+
+MesRouteStepDetailView {
+    #allScalars
+    id(route) as routeId
+    id(process) as processId
+}
+
+input MesRouteStepSaveInput {
+    @NotNull(message = "工艺路线不能为空")
+    id(route) as routeId
+    @NotNull(message = "工序不能为空")
+    id(process) as processId
+    stepOrder
+    standardTime
+    checkPoint
+    remark
+}
+
+input MesRouteStepUpdateInput {
+    @NotNull(message = "ID不能为空")
+    id
+    @NotNull(message = "工序不能为空")
+    id(process) as processId
+    stepOrder
+    standardTime
+    checkPoint
+    remark
+}

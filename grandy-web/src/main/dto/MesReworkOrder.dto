@@ -1,0 +1,93 @@
+export com.grandy.web.domain.MesReworkOrder
+    -> package com.grandy.web.domain.dto
+
+import jakarta.validation.constraints.NotNull
+
+specification MesReworkOrderSpecification {
+    like(reworkNo)
+    associatedIdEq(workOrder) as workOrderId
+    associatedIdEq(material) as materialId
+    like(ownerName)
+    status
+}
+
+MesReworkOrderPageView {
+    #allScalars
+    flat(qualityRecord) {
+        id as qualityRecordId
+        recordNo as qualityRecordNo
+    }
+    flat(workOrder) {
+        id as workOrderId
+        orderNo
+    }
+    flat(material) {
+        id as materialId
+        materialCode
+        materialName
+    }
+}
+
+MesReworkOrderDetailView {
+    #allScalars
+    flat(qualityRecord) {
+        id as qualityRecordId
+        recordNo as qualityRecordNo
+    }
+    flat(workOrder) {
+        id as workOrderId
+        orderNo
+    }
+    flat(material) {
+        id as materialId
+        materialCode
+        materialName
+    }
+}
+
+input MesReworkOrderSaveInput {
+    reworkNo?
+    id(qualityRecord) as qualityRecordId
+    @NotNull(message = "关联生产工单不能为空")
+    id(workOrder) as workOrderId
+    @NotNull(message = "产品物料不能为空")
+    id(material) as materialId
+    defectCode
+    reworkQty?
+    completedQty?
+    scrapQty?
+    rootCause
+    correctiveAction
+    ownerName
+    status?
+    planFinishTime
+    remark
+}
+
+input MesReworkOrderUpdateInput {
+    @NotNull(message = "返工单ID不能为空")
+    id
+    reworkNo?
+    id(qualityRecord) as qualityRecordId
+    id(workOrder)? as workOrderId
+    id(material)? as materialId
+    defectCode
+    reworkQty?
+    completedQty?
+    scrapQty?
+    rootCause
+    correctiveAction
+    ownerName
+    status?
+    planFinishTime
+    remark
+}
+
+input MesReworkOrderCloseInput {
+    completedQty?
+    scrapQty?
+    rootCause
+    correctiveAction
+    ownerName
+    remark
+}

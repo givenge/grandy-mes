@@ -1,0 +1,90 @@
+export com.grandy.web.domain.MesInspectTemplate
+    -> package com.grandy.web.domain.dto
+
+import jakarta.validation.constraints.NotBlank
+import jakarta.validation.constraints.NotNull
+
+specification MesInspectTemplateSpecification {
+    like(templateCode)
+    like(templateName)
+    associatedIdEq(material) as materialId
+    inspectType
+    status
+}
+
+MesInspectTemplatePageView {
+    #allScalars
+    flat(material) {
+        id as materialId
+        materialCode
+        materialName
+    }
+}
+
+MesInspectTemplateDetailView {
+    #allScalars
+    flat(material) {
+        id as materialId
+        materialCode
+        materialName
+    }
+    items {
+        id
+        itemName
+        inspectMethod
+        standardValue
+        lowerLimit
+        upperLimit
+        unit
+        itemOrder
+        remark
+    }
+}
+
+input MesInspectTemplateSaveInput {
+    @NotBlank(message = "方案编码不能为空")
+    templateCode
+    @NotBlank(message = "方案名称不能为空")
+    templateName
+    id(material) as materialId
+    inspectType?
+    version?
+    status?
+    remark
+    items {
+        @NotBlank(message = "检验项名称不能为空")
+        itemName
+        inspectMethod
+        standardValue
+        lowerLimit
+        upperLimit
+        unit
+        itemOrder?
+        remark
+    }
+}
+
+input MesInspectTemplateUpdateInput {
+    @NotNull(message = "方案ID不能为空")
+    id
+    @NotBlank(message = "方案编码不能为空")
+    templateCode
+    @NotBlank(message = "方案名称不能为空")
+    templateName
+    id(material) as materialId
+    inspectType?
+    version?
+    status?
+    remark
+    items {
+        @NotBlank(message = "检验项名称不能为空")
+        itemName
+        inspectMethod
+        standardValue
+        lowerLimit
+        upperLimit
+        unit
+        itemOrder?
+        remark
+    }
+}

@@ -71,6 +71,8 @@ export const useUserStore = defineStore('user', () => {
     function setToken(newToken: string) {
         token.value = newToken
         localStorage.setItem('token', newToken)
+        menus.value = []
+        routesLoaded.value = false
     }
 
     // 清除 token 与登录态

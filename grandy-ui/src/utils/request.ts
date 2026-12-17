@@ -1,6 +1,7 @@
 import axios, { AxiosInstance, AxiosResponse } from 'axios'
 import { ElMessage } from 'element-plus'
 import router from '@/router'
+import { useUserStore } from '@/store/modules/user'
 
 // 创建 axios 实例
 const service: AxiosInstance = axios.create({
@@ -40,7 +41,7 @@ service.interceptors.response.use(
 
             // 401: 未登录或 token 过期
             if (res.code === 401) {
-                localStorage.removeItem('token')
+                useUserStore().clearToken()
                 router.push('/login')
             }
 
@@ -58,7 +59,7 @@ service.interceptors.response.use(
             switch (status) {
                 case 401:
                     ElMessage.error('暂无权限，请重新登录')
-                    localStorage.removeItem('token')
+                    useUserStore().clearToken()
                     router.push('/login')
                     break
                 case 403:

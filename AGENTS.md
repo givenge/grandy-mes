@@ -1,3 +1,17 @@
+# 项目架构与技术约定
+
+- **技术栈**：Java 25 + Spring Boot 4.0.3 + Jimmer ORM 0.10.6 + Sa-Token 1.45.0 + MySQL 8.0+ + Redis + MQTT v5 + AgentScope-Java 2.0.5；前端为 `grandy-ui`（Vue 3 + TypeScript + Element Plus + Pinia + ECharts）。
+- **模块划分**：
+  - `grandy-framework`：通用框架能力（全局异常、`Result<T>`、Sa-Token、Redis、操作日志 `@Log`、对象存储、MQTT）。
+  - `grandy-web`：业务应用层（`domain` Jimmer 接口实体、`service`、`controller`、`agent`、`src/main/dto/*.dto`）。
+  - `grandy-generator`：从 MySQL 表元数据生成 Jimmer 代码骨架的工具（通过环境变量或本地 `application-dev.yml` 读取连接，禁止硬编码凭证）。
+  - `grandy-ui`：前端管理台与 `MES AGENT` 工作台/悬浮窗。
+- **编码约定**：
+  - Jimmer 实体必须为 `interface`（继承 `BaseEntity`），禁止手写 MyBatis XML；复杂查询统一使用 Jimmer `JSqlClient` 类型安全 DSL 与 `Fetcher`。
+  - 所有普通 REST 接口统一返回 `Result<T>`，分页使用 `PageQuery` 且 `fetchPage(pageQuery.getOffset() / pageQuery.getPageSize(), pageQuery.getPageSize())`。
+  - 表命名：系统表 `sys_*`，MES 业务表 `mes_*`；Java 类采用大驼峰（如 `MesWorkOrder` / `MesWorkOrderService` / `MesWorkOrderController`）。
+- **工程文档入口**：[docs/README.md](docs/README.md)（架构、跨端契约、开发计划、验证记录与 `.agents/notes/` 决策笔记）。
+
 # 后端开发流程规范
 
 新增后端业务模块或 CRUD 功能时，严格遵循以下顺序，禁止跳过建表与代码生成直接手写全套样板代码：

@@ -24,6 +24,11 @@ public class BusinessException extends RuntimeException {
         this.code = resultCode.getCode();
     }
 
+    public BusinessException(ResultCode resultCode, String message) {
+        super(message);
+        this.code = resultCode.getCode();
+    }
+
     public int getCode() {
         return code;
     }

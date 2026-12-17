@@ -1,0 +1,54 @@
+export com.grandy.web.domain.MesEquipment
+    -> package com.grandy.web.domain.dto
+
+import jakarta.validation.constraints.NotBlank
+import jakarta.validation.constraints.NotNull
+
+specification MesEquipmentSpecification {
+    like(equipmentCode)
+    like(equipmentName)
+    associatedIdEq(workstation) as workstationId
+    status
+}
+
+MesEquipmentPageView {
+    #allScalars
+    flat(workstation) {
+        id as workstationId
+        stationName
+    }
+}
+
+MesEquipmentDetailView {
+    #allScalars
+    flat(workstation) {
+        id as workstationId
+        stationName
+    }
+}
+
+input MesEquipmentSaveInput {
+    @NotBlank(message = "设备编码不能为空")
+    equipmentCode
+    @NotBlank(message = "设备名称不能为空")
+    equipmentName
+    model
+    id(workstation) as workstationId
+    status?
+    ownerName
+    remark
+}
+
+input MesEquipmentUpdateInput {
+    @NotNull(message = "设备ID不能为空")
+    id
+    @NotBlank(message = "设备编码不能为空")
+    equipmentCode
+    @NotBlank(message = "设备名称不能为空")
+    equipmentName
+    model
+    id(workstation) as workstationId
+    status
+    ownerName
+    remark
+}
