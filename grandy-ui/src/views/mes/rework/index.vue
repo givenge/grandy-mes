@@ -15,7 +15,7 @@
         </el-form-item>
         <el-form-item>
           <el-button type="primary" @click="loadData">搜索</el-button>
-          <el-button type="primary" plain @click="openDialog()">新增返工单</el-button>
+          <el-button v-permission="'mes:rework:add'" type="primary" plain @click="openDialog()">新增返工单</el-button>
         </el-form-item>
       </el-form>
 
@@ -39,9 +39,9 @@
         </el-table-column>
         <el-table-column label="操作" width="190" fixed="right">
           <template #default="{ row }">
-            <el-button v-if="row.status === 'OPEN'" link type="primary" @click="handleStart(row.id)">开始返工</el-button>
-            <el-button v-if="row.status !== 'CLOSED'" link type="success" @click="openClose(row)">闭环</el-button>
-            <el-button link type="danger" @click="handleDelete(row.id)">删除</el-button>
+            <el-button v-if="row.status === 'OPEN'" v-permission="'mes:rework:edit'" link type="primary" @click="handleStart(row.id)">开始返工</el-button>
+            <el-button v-if="row.status !== 'CLOSED'" v-permission="'mes:rework:edit'" link type="success" @click="openClose(row)">闭环</el-button>
+            <el-button v-permission="'mes:rework:remove'" link type="danger" @click="handleDelete(row.id)">删除</el-button>
           </template>
         </el-table-column>
       </el-table>

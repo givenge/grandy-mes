@@ -7,6 +7,7 @@ import com.grandy.framework.exception.BusinessException;
 import com.grandy.framework.exception.ResultCode;
 import com.grandy.web.domain.*;
 import com.grandy.web.domain.dto.*;
+import com.grandy.web.security.CurrentUserContext;
 import lombok.RequiredArgsConstructor;
 import org.babyfish.jimmer.Page;
 import org.babyfish.jimmer.sql.JSqlClient;
@@ -37,8 +38,10 @@ public class MesWorkOrderService {
 
     public Page<MesWorkOrderPageView> selectMesWorkOrderPage(MesWorkOrderSpecification spec, PageQuery pageQuery) {
         MesWorkOrderTable table = MesWorkOrderTable.$;
+        Long scopedWorkshopId = CurrentUserContext.scopedWorkshopId();
         return sqlClient.createQuery(table)
                 .where(spec)
+                .whereIf(scopedWorkshopId != null, () -> table.workshopId().eq(scopedWorkshopId))
                 .orderBy(table.id().desc())
                 .select(table.fetch(MesWorkOrderPageView.class))
                 .fetchPage(pageQuery.getOffset() / pageQuery.getPageSize(), pageQuery.getPageSize());
@@ -46,8 +49,10 @@ public class MesWorkOrderService {
 
     public List<MesWorkOrderPageView> selectMesWorkOrderList(MesWorkOrderSpecification spec) {
         MesWorkOrderTable table = MesWorkOrderTable.$;
+        Long scopedWorkshopId = CurrentUserContext.scopedWorkshopId();
         return sqlClient.createQuery(table)
                 .where(spec)
+                .whereIf(scopedWorkshopId != null, () -> table.workshopId().eq(scopedWorkshopId))
                 .orderBy(table.id().desc())
                 .select(table.fetch(MesWorkOrderPageView.class))
                 .execute();
@@ -351,7 +356,38 @@ public class MesWorkOrderService {
         card.put("dispatches", dispatches);
         card.put("kitting", kitting);
         card.put("qrPayload", "MES:WO:" + order.getOrderNo());
+        card.put("zpl", buildZplLabel(order));
         return card;
+    }
+
+    /**
+     * 生成斑马工业条码打印机标准 ZPL 指令（Code128 + QR 码 + 工单/物料信息）
+     */
+    public String generateZplLabel(Long workOrderId) {
+        MesWorkOrderDetailView order = selectMesWorkOrderById(workOrderId);
+        if (order == null) {
+            throw new BusinessException(ResultCode.NOT_FOUND, "生产工单不存在: " + workOrderId);
+        }
+        return buildZplLabel(order);
+    }
+
+    private String buildZplLabel(MesWorkOrderDetailView order) {
+        String wo = StrUtil.nullToEmpty(order.getOrderNo());
+        String matCode = StrUtil.nullToEmpty(order.getMaterialCode());
+        String matName = StrUtil.nullToEmpty(order.getMaterialName());
+        String qty = (order.getPlanQty() != null ? order.getPlanQty().stripTrailingZeros().toPlainString() : "0")
+                + " " + StrUtil.nullToEmpty(order.getUnit());
+        return "^XA\n"
+                + "^CI28\n"
+                + "^PW600\n"
+                + "^LL400\n"
+                + "^FO30,25^A0N,32,32^FDGRANDY MES TRAVELER^FS\n"
+                + "^FO30,68^BY2,3,65^BCN,65,Y,N,N^FD" + wo + "^FS\n"
+                + "^FO30,168^A0N,26,26^FDORDER: " + wo + "^FS\n"
+                + "^FO30,204^A0N,24,24^FDMAT: " + matCode + " " + matName + "^FS\n"
+                + "^FO30,240^A0N,24,24^FDPLAN QTY: " + qty + "^FS\n"
+                + "^FO420,165^BQN,2,5^FDQA,MES:WO:" + wo + "^FS\n"
+                + "^XZ";
     }
 
     private MesWorkOrder requireOrder(Long id) {

@@ -4,6 +4,7 @@ import cn.dev33.satoken.annotation.SaCheckPermission;
 import cn.dev33.satoken.stp.StpUtil;
 import cn.hutool.core.util.StrUtil;
 import com.grandy.framework.annotation.Log;
+import com.grandy.framework.annotation.RateLimit;
 import com.grandy.framework.domain.Result;
 import com.grandy.framework.enums.BusinessType;
 import com.grandy.web.domain.dto.AgentChatRequest;
@@ -49,6 +50,7 @@ public class MesAgentController {
         return Result.ok();
     }
 
+    @RateLimit(key = "rate:agent:chat:", windowSeconds = 60, maxRequests = 30, byUser = true, message = "AI 对话频率过高，请稍后再试")
     @SaCheckPermission("mes:agent:chat")
     @PostMapping(value = "/chat/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public SseEmitter streamChat(@Valid @RequestBody AgentChatRequest request) {

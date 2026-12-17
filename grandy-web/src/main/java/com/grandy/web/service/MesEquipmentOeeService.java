@@ -292,7 +292,7 @@ public class MesEquipmentOeeService {
             BigDecimal rawPerf = idealCycleSec.multiply(BigDecimal.valueOf(totalOutput))
                     .multiply(BigDecimal.valueOf(100))
                     .divide(BigDecimal.valueOf(runMin * 60L), 2, RoundingMode.HALF_UP);
-            perf = rawPerf.min(BigDecimal.valueOf(100));
+            perf = rawPerf.min(new BigDecimal("100.00"));
         }
         BigDecimal qual = totalOutput > 0
                 ? BigDecimal.valueOf(goodOutput * 100.0 / totalOutput).setScale(2, RoundingMode.HALF_UP)

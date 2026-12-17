@@ -60,5 +60,19 @@
   3. 修复 `defectCode/index.vue` 柏拉图图例与右侧 Y 轴标题重叠问题。
 - 回归结果：通过 — 全部 13 个功能域与 3 项修复复测通过，0 控制台错误、0 接口异常。
 
+### 12. 生产加固（6项补齐）与 6 角色全流程端到端模拟
+- 自动化单测：`mvn -pl grandy-web -am test '-Dtest=MesAgentActionServiceTest,MesEquipmentOeeServiceTest,RateLimitAspectTest,MesWorkReportServiceTest,MesWorkOrderZplTest' '-Dsurefire.failIfNoSpecifiedTests=false'` — 通过（7/7 全部通过，覆盖 OEE 计算、报工回写与删除冲销、ZPL 标签生成、接口限流降级、Agent 确认守卫）。
+- 6 角色浏览器全流程实测（`http://localhost:5173`，工单 `WO20261217154748C644`）：
+  1. `pmc01`（计划员）：验证菜单隔离、新建工单（计划 10）、BOM 齐套检查、下达、流转卡（Code128 + ZPL）与自动排产生成 3 条派工单。
+  2. `wms01`（仓管员）：验证库存行锁领料扣减（`65 -> 63`）且流水自动绑定登录人 `王芳(仓管员)`。
+  3. `op01`（操作员，绑定 `WS-02` 车间隔离）：验证无权操作按钮隐藏、操作员锁定 `陈涛(操作员)`、跳序触发 Poka-Yoke 防错拦截、第 1 工序查看电子 SOP 并扫码报工（合格 5 / 不良 1，同步写入 SN `SN-SIM-0001` 追溯链）。
+  4. `qc01`（质检员）：验证质检员锁定 `赵静(质检员)`、自动匹配 `TPL-IPQC-GD3000` 公差项、实测超差自动判 `FAIL`、一键发起返工单 `RW20261217155310898B` 并完成 RCA/CAPA 闭环（返工合格 1）、按 `SN-SIM-0001` 反向追溯关联到报工与质检记录。
+  5. `eq01`（设备维护员）：验证模拟 MQTT 遥测上报实时重算 `EQ-ASM-001` OEE（`80.21% -> 82.82%`）。
+  6. `admin`（厂长）：验证工单 `WO20261217154748C644` 完工数准确为 `6`（报工 5 + 返工闭环自动回写 1），并执行全厂「一键巡检」。
+- 模拟过程中发现并修复的 3 个缺陷：
+  1. 修复 `grandy-ui/src/directives/permission.ts` 直接 `removeChild` 导致 Vue 3 同级 `v-if` 节点补丁时抛出 `insertBefore NotFoundError` 的问题（改为保留 DOM 锚点并切换 `display: none`）。
+  2. 修复 `MesInspectionService` 读取生产良率键名 `yieldRate` -> `yieldRatePercent` 导致简报良率显示 0% 的问题。
+  3. 修复 `layout/index.vue` 退出登录时未先清理未读消息轮询引发的控制台竞态日志。
+
 ### 未验证范围
-- 外部真实 MQTT Broker 断线重连压测与 EasyExcel 大文件导入性能压测尚未执行（已通过模拟遥测接口与小批量导入验证核心链路）。
+- 外部真实 EMQX Broker 与真实斑马打印机硬件联调需在现场环境配置环境变量后验证。

@@ -11,7 +11,7 @@
         </el-form-item>
         <el-form-item>
           <el-button type="primary" @click="loadData">搜索</el-button>
-          <el-button type="primary" plain @click="openDialog()">新增报工</el-button>
+          <el-button v-permission="'mes:workReport:add'" type="primary" plain @click="openDialog()">新增报工</el-button>
         </el-form-item>
       </el-form>
 
@@ -91,7 +91,7 @@
           <el-input-number v-model="form.workHours" :min="0" :precision="2" />
         </el-form-item>
         <el-form-item label="操作员">
-          <el-input v-model="form.operatorName" />
+          <el-input v-model="form.operatorName" disabled />
         </el-form-item>
         <el-form-item label="批次号">
           <el-input v-model="form.batchNo" />
@@ -116,6 +116,7 @@
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import PageHeading from '@/components/PageHeading.vue'
+import { useUserStore } from '@/store/modules/user'
 import { renderMarkdown } from '@/utils/markdown'
 import {
   getWorkReportPage,
@@ -127,6 +128,7 @@ import {
 } from '@/api/mes'
 import type { MesProcess, MesWorkOrder, MesWorkReport, MesWorkstation, PokaYokeCheckResult } from '@/types/mes'
 
+const userStore = useUserStore()
 const loading = ref(false)
 const rows = ref<MesWorkReport[]>([])
 const total = ref(0)
@@ -164,7 +166,14 @@ async function loadData() {
 
 function openDialog() {
   Object.assign(form, {
-    workOrderId: orders.value[0]?.id, processId: undefined, workstationId: undefined, qualifiedQty: 0, unqualifiedQty: 0, workHours: 0, operatorName: '', batchNo: ''
+    workOrderId: orders.value[0]?.id,
+    processId: undefined,
+    workstationId: undefined,
+    qualifiedQty: 0,
+    unqualifiedQty: 0,
+    workHours: 0,
+    operatorName: userStore.userInfo?.nickName || userStore.userInfo?.userName || '',
+    batchNo: ''
   })
   pokaCheck.value = null
   dialogVisible.value = true

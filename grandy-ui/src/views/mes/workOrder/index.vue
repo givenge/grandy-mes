@@ -14,7 +14,7 @@
         <el-form-item>
           <el-button type="primary" @click="loadData">搜索</el-button>
           <el-button @click="resetQuery">重置</el-button>
-          <el-button type="primary" plain @click="openDialog()">新增工单</el-button>
+          <el-button v-permission="'mes:workOrder:add'" type="primary" plain @click="openDialog()">新增工单</el-button>
           <el-button @click="handleExport">导出 Excel</el-button>
         </el-form-item>
       </el-form>
@@ -38,12 +38,12 @@
           <template #default="{ row }">
             <el-button link type="info" @click="openKitting(row.id)">齐套检查</el-button>
             <el-button link type="primary" @click="openTraveler(row.id)">流转卡</el-button>
-            <el-button v-if="row.status === 'DRAFT'" link type="primary" @click="doAction('release', row.id)">下达</el-button>
-            <el-button v-if="row.status === 'RELEASED'" link type="primary" @click="doAction('start', row.id)">开工</el-button>
-            <el-button v-if="row.status === 'IN_PROGRESS'" link type="success" @click="doAction('complete', row.id)">完工</el-button>
-            <el-button v-if="row.status !== 'CLOSED'" link type="warning" @click="doAction('close', row.id)">关闭</el-button>
-            <el-button v-if="row.status === 'DRAFT' || row.status === 'RELEASED'" link type="primary" @click="openDialog(row)">编辑</el-button>
-            <el-button v-if="row.status === 'DRAFT'" link type="danger" @click="handleDelete(row.id)">删除</el-button>
+            <el-button v-if="row.status === 'DRAFT'" v-permission="'mes:workOrder:release'" link type="primary" @click="doAction('release', row.id)">下达</el-button>
+            <el-button v-if="row.status === 'RELEASED'" v-permission="'mes:workOrder:start'" link type="primary" @click="doAction('start', row.id)">开工</el-button>
+            <el-button v-if="row.status === 'IN_PROGRESS'" v-permission="'mes:workOrder:complete'" link type="success" @click="doAction('complete', row.id)">完工</el-button>
+            <el-button v-if="row.status !== 'CLOSED'" v-permission="'mes:workOrder:complete'" link type="warning" @click="doAction('close', row.id)">关闭</el-button>
+            <el-button v-if="row.status === 'DRAFT' || row.status === 'RELEASED'" v-permission="'mes:workOrder:edit'" link type="primary" @click="openDialog(row)">编辑</el-button>
+            <el-button v-if="row.status === 'DRAFT'" v-permission="'mes:workOrder:remove'" link type="danger" @click="handleDelete(row.id)">删除</el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -185,6 +185,7 @@
       </div>
       <template #footer>
         <el-button @click="travelerDialog = false">关闭</el-button>
+        <el-button v-if="travelerData?.zpl" @click="copyZpl">复制 ZPL 标签指令</el-button>
         <el-button type="primary" @click="printTraveler">打印流转卡</el-button>
       </template>
     </el-dialog>
@@ -303,6 +304,12 @@ async function openTraveler(id: number) {
   } finally {
     travelerLoading.value = false
   }
+}
+
+function copyZpl() {
+  if (!travelerData.value?.zpl) return
+  navigator.clipboard?.writeText(travelerData.value.zpl)
+  ElMessage.success('已复制斑马打印机 ZPL 条码指令')
 }
 
 function printTraveler() {

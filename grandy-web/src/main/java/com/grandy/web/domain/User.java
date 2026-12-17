@@ -41,6 +41,12 @@ public interface User extends BaseEntity {
     @Nullable
     String openid();
 
+    /**
+     * 所属车间ID（为空表示全厂数据权限）
+     */
+    @Nullable
+    Long workshopId();
+
     @Transient(UserMenuResolver.class)
     List<Menu> menus();
 }

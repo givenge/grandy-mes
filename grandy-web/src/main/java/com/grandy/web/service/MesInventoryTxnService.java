@@ -7,6 +7,7 @@ import com.grandy.framework.exception.BusinessException;
 import com.grandy.framework.exception.ResultCode;
 import com.grandy.web.domain.*;
 import com.grandy.web.domain.dto.*;
+import com.grandy.web.security.CurrentUserContext;
 import lombok.RequiredArgsConstructor;
 import org.babyfish.jimmer.Page;
 import org.babyfish.jimmer.sql.JSqlClient;
@@ -53,14 +54,18 @@ public class MesInventoryTxnService {
         String batchNo = StrUtil.isNotBlank(input.getBatchNo()) ? input.getBatchNo().trim() : "";
 
         MesInventoryTable invTable = MesInventoryTable.$;
+        // 悲观行锁（SELECT ... FOR UPDATE），防止高并发领料/调整导致超扣与脏写
         MesInventory existing = sqlClient.createQuery(invTable)
                 .where(invTable.material().id().eq(input.getMaterialId()))
                 .where(invTable.location().eq(location))
                 .where(invTable.batchNo().eq(batchNo))
                 .select(invTable)
+                .forUpdate()
                 .fetchOneOrNull();
 
         BigDecimal currentQty = existing != null ? existing.qty() : BigDecimal.ZERO;
+        BigDecimal lockedQty = existing != null && existing.lockedQty() != null ? existing.lockedQty() : BigDecimal.ZERO;
+        BigDecimal availableQty = currentQty.subtract(lockedQty);
         BigDecimal signedDelta = switch (txnType) {
             case "ISSUE" -> input.getChangeQty().negate();
             case "RETURN", "INBOUND" -> input.getChangeQty();
@@ -68,9 +73,12 @@ public class MesInventoryTxnService {
             default -> throw new BusinessException(ResultCode.PARAM_ERROR, "不支持的库存流水类型: " + txnType);
         };
 
+        if ("ISSUE".equals(txnType) && availableQty.compareTo(input.getChangeQty()) < 0) {
+            throw new BusinessException(ResultCode.FAIL, "线边可用库存不足，当前可用: " + availableQty + "，尝试领用: " + input.getChangeQty());
+        }
         BigDecimal balanceQty = currentQty.add(signedDelta);
         if (balanceQty.compareTo(BigDecimal.ZERO) < 0) {
-            throw new BusinessException(ResultCode.FAIL, "线边库存不足，当前可用: " + currentQty + "，尝试领用: " + input.getChangeQty());
+            throw new BusinessException(ResultCode.FAIL, "线边库存不足，当前库存: " + currentQty + "，尝试领用: " + input.getChangeQty());
         }
 
         if (existing == null) {
@@ -104,6 +112,7 @@ public class MesInventoryTxnService {
             draft.setBatchNo(batchNo);
             draft.setChangeQty(signedDelta);
             draft.setBalanceQty(balanceQty);
+            draft.setOperatorName(CurrentUserContext.bindOperatorName(input.getOperatorName()));
             draft.setTxnTime(input.getTxnTime() != null ? input.getTxnTime() : LocalDateTime.now());
         });
 

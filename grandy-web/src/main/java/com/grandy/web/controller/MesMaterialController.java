@@ -2,6 +2,7 @@ package com.grandy.web.controller;
 
 import cn.dev33.satoken.annotation.SaCheckPermission;
 import com.grandy.framework.annotation.Log;
+import com.grandy.framework.annotation.RateLimit;
 import com.grandy.framework.domain.Result;
 import com.grandy.framework.enums.BusinessType;
 import com.grandy.web.domain.PageQuery;
@@ -60,6 +61,7 @@ public class MesMaterialController {
         mesExcelService.exportMaterials(spec, response.getOutputStream());
     }
 
+    @RateLimit(key = "rate:excel:import:", windowSeconds = 60, maxRequests = 10, byUser = true, message = "导入频率过高，请稍后再试")
     @SaCheckPermission("mes:material:add")
     @Log(title = "物料批量导入", businessType = BusinessType.INSERT)
     @PostMapping("/import")

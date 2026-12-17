@@ -103,6 +103,12 @@ public class UserService {
         SaSession session = StpUtil.getSession();
         session.set("roles", roleKeys);
         session.set("userName", user.userName());
+        session.set("nickName", user.nickName() != null && !user.nickName().isBlank() ? user.nickName() : user.userName());
+        if (user.workshopId() != null) {
+            session.set("workshopId", user.workshopId());
+        } else {
+            session.delete("workshopId");
+        }
     }
 
     /**
@@ -117,6 +123,8 @@ public class UserService {
                 .where(userTable.userName().eq(userName))
                 .select(userTable.fetch(Fetchers.USER_FETCHER
                         .userName()
+                        .nickName()
+                        .workshopId()
                         .password()
                         .roles(
                                 Fetchers.ROLE_FETCHER.roleKey()

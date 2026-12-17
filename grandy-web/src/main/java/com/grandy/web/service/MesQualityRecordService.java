@@ -8,6 +8,7 @@ import com.grandy.web.domain.MesQualityRecordDraft;
 import com.grandy.web.domain.MesQualityRecordTable;
 import com.grandy.web.domain.PageQuery;
 import com.grandy.web.domain.dto.*;
+import com.grandy.web.security.CurrentUserContext;
 import lombok.RequiredArgsConstructor;
 import org.babyfish.jimmer.Page;
 import org.babyfish.jimmer.sql.JSqlClient;
@@ -64,6 +65,7 @@ public class MesQualityRecordService {
                 BigDecimal unq = input.getUnqualifiedQty() != null ? input.getUnqualifiedQty() : BigDecimal.ZERO;
                 draft.setResult(unq.compareTo(BigDecimal.ZERO) > 0 ? "FAIL" : "PASS");
             }
+            draft.setInspectorName(CurrentUserContext.bindOperatorName(input.getInspectorName()));
             if (input.getInspectTime() == null) draft.setInspectTime(LocalDateTime.now());
         });
         return sqlClient.saveCommand(entity)

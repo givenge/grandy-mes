@@ -1,0 +1,19 @@
+FROM maven:3.9.11-eclipse-temurin-25 AS builder
+WORKDIR /build
+COPY pom.xml .
+COPY grandy-framework/pom.xml grandy-framework/
+COPY grandy-web/pom.xml grandy-web/
+COPY grandy-framework/src grandy-framework/src
+COPY grandy-web/src grandy-web/src
+RUN mvn -pl grandy-web -am package -DskipTests
+
+FROM eclipse-temurin:25-jre-alpine
+WORKDIR /app
+RUN addgroup -S grandy && adduser -S grandy -G grandy \
+    && mkdir -p /var/log/grandy-mes /data/grandy-mes/uploads \
+    && chown -R grandy:grandy /app /var/log/grandy-mes /data/grandy-mes
+COPY --from=builder /build/grandy-web/target/grandy-web.jar app.jar
+USER grandy
+EXPOSE 8080
+HEALTHCHECK --interval=30s --timeout=5s --retries=3 CMD wget -qO- http://127.0.0.1:8080/actuator/health || exit 1
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75.0", "-jar", "/app/app.jar", "--spring.profiles.active=prod"]

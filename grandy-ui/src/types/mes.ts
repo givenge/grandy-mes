@@ -483,6 +483,7 @@ export interface WorkOrderTravelerResult {
   dispatches: MesDispatchTask[]
   kitting: WorkOrderKittingResult
   qrPayload: string
+  zpl?: string
 }
 
 export interface InspectionBriefResult {

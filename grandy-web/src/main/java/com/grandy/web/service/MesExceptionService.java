@@ -8,6 +8,7 @@ import com.grandy.framework.exception.BusinessException;
 import com.grandy.framework.exception.ResultCode;
 import com.grandy.web.domain.*;
 import com.grandy.web.domain.dto.*;
+import com.grandy.web.security.CurrentUserContext;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.babyfish.jimmer.Page;
@@ -62,6 +63,7 @@ public class MesExceptionService {
             draft.setExceptionType(exceptionType);
             draft.setSeverity(severity);
             draft.setStatus("OPEN");
+            draft.setReporterName(CurrentUserContext.bindOperatorName(input.getReporterName()));
             if (input.getOccurTime() == null) {
                 draft.setOccurTime(LocalDateTime.now());
             }

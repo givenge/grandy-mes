@@ -18,7 +18,7 @@
         </el-form-item>
         <el-form-item>
           <el-button type="primary" @click="loadData">搜索</el-button>
-          <el-button type="primary" plain @click="openDialog()">新增质检</el-button>
+          <el-button v-permission="'mes:quality:add'" type="primary" plain @click="openDialog()">新增质检</el-button>
         </el-form-item>
       </el-form>
 
@@ -38,7 +38,7 @@
         <el-table-column prop="inspectTime" label="检验时间" width="170" />
         <el-table-column label="操作" width="110" fixed="right">
           <template #default="{ row }">
-            <el-button v-if="row.result === 'FAIL'" link type="warning" @click="handleCreateRework(row.id)">
+            <el-button v-if="row.result === 'FAIL'" v-permission="'mes:rework:add'" link type="warning" @click="handleCreateRework(row.id)">
               发起返工
             </el-button>
           </template>
@@ -115,7 +115,7 @@
         </el-form-item>
         <el-form-item label="不良原因"><el-input v-model="form.defectReason" /></el-form-item>
         <el-form-item label="处置措施"><el-input v-model="form.disposition" /></el-form-item>
-        <el-form-item label="质检员"><el-input v-model="form.inspectorName" /></el-form-item>
+        <el-form-item label="质检员"><el-input v-model="form.inspectorName" disabled /></el-form-item>
       </el-form>
       <template #footer>
         <el-button @click="dialogVisible = false">取消</el-button>
@@ -129,6 +129,7 @@
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import PageHeading from '@/components/PageHeading.vue'
+import { useUserStore } from '@/store/modules/user'
 import {
   getQualityPage,
   addQuality,
@@ -139,6 +140,7 @@ import {
 } from '@/api/mes'
 import type { MesDefectCode, MesInspectTemplate, MesInspectTemplateItem, MesQualityRecord, MesWorkOrder } from '@/types/mes'
 
+const userStore = useUserStore()
 const loading = ref(false)
 const rows = ref<MesQualityRecord[]>([])
 const total = ref(0)
@@ -168,7 +170,15 @@ async function loadData() {
 function openDialog() {
   selectedDefectId.value = undefined
   Object.assign(form, {
-    workOrderId: orders.value[0]?.id, inspectType: 'IPQC', sampleQty: 10, qualifiedQty: 10, unqualifiedQty: 0, result: 'PASS', defectReason: '', disposition: '', inspectorName: ''
+    workOrderId: orders.value[0]?.id,
+    inspectType: 'IPQC',
+    sampleQty: 10,
+    qualifiedQty: 10,
+    unqualifiedQty: 0,
+    result: 'PASS',
+    defectReason: '',
+    disposition: '',
+    inspectorName: userStore.userInfo?.nickName || userStore.userInfo?.userName || ''
   })
   dialogVisible.value = true
   loadMatchedTemplate()

@@ -69,7 +69,11 @@ input MesWorkReportUpdateInput {
     @NotNull(message = "报工ID不能为空")
     id
     operatorName
-    workHours
+    @PositiveOrZero(message = "合格数量不能为负数")
+    qualifiedQty?
+    @PositiveOrZero(message = "不良数量不能为负数")
+    unqualifiedQty?
+    workHours?
     batchNo
     remark
 }

@@ -5,6 +5,7 @@ import cn.dev33.satoken.annotation.SaIgnore;
 import cn.dev33.satoken.stp.StpUtil;
 import com.alibaba.excel.EasyExcel;
 import com.grandy.framework.annotation.Log;
+import com.grandy.framework.annotation.RateLimit;
 import com.grandy.framework.domain.Result;
 import com.grandy.framework.enums.BusinessType;
 import com.grandy.framework.exception.BusinessException;
@@ -110,6 +111,7 @@ public class UserController {
      * @param userInput 登录信息
      * @return 登录结果
      */
+    @RateLimit(key = "rate:auth:login:", windowSeconds = 60, maxRequests = 20, message = "登录尝试过于频繁，请1分钟后再试")
     @Log(title = "用户登录")
     @SaIgnore
     @PostMapping("/login")

@@ -49,8 +49,8 @@
           </el-tag>
         </div>
         <div class="right-tools">
-          <el-button type="warning" plain @click="openSimDialog">模拟遥测上报</el-button>
-          <el-button type="primary" @click="openAddDialog">录入班次 OEE</el-button>
+          <el-button v-permission="'mes:oee:add'" type="warning" plain @click="openSimDialog">模拟遥测上报</el-button>
+          <el-button v-permission="'mes:oee:add'" type="primary" @click="openAddDialog">录入班次 OEE</el-button>
           <el-button @click="loadData">刷新</el-button>
         </div>
       </div>

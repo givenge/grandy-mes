@@ -7,6 +7,7 @@ import com.grandy.framework.exception.BusinessException;
 import com.grandy.framework.exception.ResultCode;
 import com.grandy.web.domain.*;
 import com.grandy.web.domain.dto.*;
+import com.grandy.web.security.CurrentUserContext;
 import lombok.RequiredArgsConstructor;
 import org.babyfish.jimmer.Page;
 import org.babyfish.jimmer.sql.JSqlClient;
@@ -36,8 +37,10 @@ public class MesDispatchTaskService {
 
     public Page<MesDispatchTaskPageView> selectMesDispatchTaskPage(MesDispatchTaskSpecification spec, PageQuery pageQuery) {
         MesDispatchTaskTable table = MesDispatchTaskTable.$;
+        Long scopedWorkshopId = CurrentUserContext.scopedWorkshopId();
         return sqlClient.createQuery(table)
                 .where(spec)
+                .whereIf(scopedWorkshopId != null, () -> table.workshopId().eq(scopedWorkshopId))
                 .orderBy(table.planStartTime().asc(), table.id().desc())
                 .select(table.fetch(MesDispatchTaskPageView.class))
                 .fetchPage(pageQuery.getOffset() / pageQuery.getPageSize(), pageQuery.getPageSize());
@@ -45,8 +48,10 @@ public class MesDispatchTaskService {
 
     public List<MesDispatchTaskPageView> selectMesDispatchTaskList(MesDispatchTaskSpecification spec) {
         MesDispatchTaskTable table = MesDispatchTaskTable.$;
+        Long scopedWorkshopId = CurrentUserContext.scopedWorkshopId();
         return sqlClient.createQuery(table)
                 .where(spec)
+                .whereIf(scopedWorkshopId != null, () -> table.workshopId().eq(scopedWorkshopId))
                 .orderBy(table.planStartTime().asc(), table.id().desc())
                 .select(table.fetch(MesDispatchTaskPageView.class))
                 .execute();
@@ -57,9 +62,10 @@ public class MesDispatchTaskService {
      */
     public Map<String, Object> getGanttSchedule(String status, Long workshopId) {
         MesDispatchTaskTable table = MesDispatchTaskTable.$;
+        Long effectiveWorkshopId = workshopId != null ? workshopId : CurrentUserContext.scopedWorkshopId();
         List<MesDispatchTaskPageView> tasks = sqlClient.createQuery(table)
                 .whereIf(StrUtil.isNotBlank(status), () -> table.status().eq(status.trim()))
-                .whereIf(workshopId != null, () -> table.workshopId().eq(workshopId))
+                .whereIf(effectiveWorkshopId != null, () -> table.workshopId().eq(effectiveWorkshopId))
                 .orderBy(table.planStartTime().asc(), table.id().asc())
                 .select(table.fetch(MesDispatchTaskPageView.class))
                 .execute();

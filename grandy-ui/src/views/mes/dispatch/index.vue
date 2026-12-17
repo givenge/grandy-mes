@@ -20,8 +20,8 @@
             <el-option label="已暂停" value="PAUSED" />
             <el-option label="已完工" value="COMPLETED" />
           </el-select>
-          <el-button type="success" plain @click="openAutoSchedule">工单自动排产</el-button>
-          <el-button type="primary" @click="openDialog()">新增派工</el-button>
+          <el-button v-permission="'mes:dispatch:add'" type="success" plain @click="openAutoSchedule">工单自动排产</el-button>
+          <el-button v-permission="'mes:dispatch:add'" type="primary" @click="openDialog()">新增派工</el-button>
           <el-button @click="loadData">刷新</el-button>
         </div>
       </div>
@@ -75,19 +75,20 @@
             </el-button>
             <el-button
               v-if="row.status === 'PENDING' || row.status === 'PAUSED'"
+              v-permission="'mes:dispatch:edit'"
               link
               type="primary"
               @click="handleStart(row.id)"
             >
               开工
             </el-button>
-            <el-button v-if="row.status === 'IN_PROGRESS'" link type="warning" @click="handlePause(row.id)">
+            <el-button v-if="row.status === 'IN_PROGRESS'" v-permission="'mes:dispatch:edit'" link type="warning" @click="handlePause(row.id)">
               暂停
             </el-button>
-            <el-button v-if="row.status !== 'COMPLETED'" link type="success" @click="handleComplete(row.id)">
+            <el-button v-if="row.status !== 'COMPLETED'" v-permission="'mes:dispatch:edit'" link type="success" @click="handleComplete(row.id)">
               完工
             </el-button>
-            <el-button link type="danger" @click="handleDelete(row.id)">删除</el-button>
+            <el-button v-permission="'mes:dispatch:remove'" link type="danger" @click="handleDelete(row.id)">删除</el-button>
           </template>
         </el-table-column>
       </el-table>

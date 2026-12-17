@@ -193,11 +193,12 @@ function toggleSidebar() {
 
 // 获取未读消息数量
 const fetchUnreadCount = async () => {
+  if (!userStore.token) return
   try {
     const res = await getUnreadCount()
     unreadCount.value = res.data
-  } catch (error) {
-    console.error('获取未读消息数失败：', error)
+  } catch {
+    // 忽略登出或会话失效竞态错误
   }
 }
 
@@ -213,6 +214,10 @@ const handleCommand = async (command: string) => {
       await ElMessageBox.confirm('确定要退出登录吗？', '', {
         type: 'warning'
       })
+      if (unreadTimer) {
+        clearInterval(unreadTimer)
+        unreadTimer = undefined
+      }
       await userStore.handleLogout()
       ElMessage.success('已退出登录')
       router.push('/login')

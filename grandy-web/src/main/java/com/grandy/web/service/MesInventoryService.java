@@ -4,6 +4,7 @@ import java.util.Arrays;
 import java.util.List;
 
 import com.grandy.web.domain.PageQuery;
+import com.grandy.web.security.CurrentUserContext;
 import lombok.RequiredArgsConstructor;
 import org.babyfish.jimmer.sql.ast.mutation.SaveMode;
 import org.babyfish.jimmer.sql.JSqlClient;
@@ -48,23 +49,21 @@ public class MesInventoryService {
      */
     public Page<MesInventoryPageView> selectMesInventoryPage(MesInventorySpecification mesInventory, PageQuery pageQuery) {
         MesInventoryTable table = MesInventoryTable.$;
+        Long scopedWorkshopId = CurrentUserContext.scopedWorkshopId();
         return sqlClient.createQuery(table)
                 .where(mesInventory)
+                .whereIf(scopedWorkshopId != null, () -> table.workshopId().eq(scopedWorkshopId))
                 .orderBy(table.id().desc())
                 .select(table.fetch(MesInventoryPageView.class))
                 .fetchPage(pageQuery.getOffset() / pageQuery.getPageSize(), pageQuery.getPageSize());
     }
 
-    /**
-     * 查询线边物料库存表列表
-     *
-     * @param mesInventory 线边物料库存表
-     * @return 线边物料库存表
-     */
     public List<MesInventoryPageView> selectMesInventoryList(MesInventorySpecification mesInventory) {
         MesInventoryTable table = MesInventoryTable.$;
+        Long scopedWorkshopId = CurrentUserContext.scopedWorkshopId();
         return sqlClient.createQuery(table)
                 .where(mesInventory)
+                .whereIf(scopedWorkshopId != null, () -> table.workshopId().eq(scopedWorkshopId))
                 .orderBy(table.id().desc())
                 .select(table.fetch(MesInventoryPageView.class))
                 .execute();

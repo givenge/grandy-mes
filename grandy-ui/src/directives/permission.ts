@@ -11,8 +11,16 @@ function checkPermission(el: HTMLElement, binding: DirectiveBinding<PermissionVa
 
     const userStore = useUserStore()
     const mode = modifiers.all ? 'all' : 'any'
-    if (!userStore.hasPermission(value, mode)) {
-        el.parentNode?.removeChild(el)
+    const allowed = userStore.hasPermission(value, mode)
+    if (!allowed) {
+        if (el.dataset.origDisplay === undefined) {
+            el.dataset.origDisplay = el.style.display || ''
+        }
+        el.style.display = 'none'
+        el.setAttribute('aria-hidden', 'true')
+    } else if (el.dataset.origDisplay !== undefined) {
+        el.style.display = el.dataset.origDisplay
+        el.removeAttribute('aria-hidden')
     }
 }
 

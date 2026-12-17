@@ -21,7 +21,7 @@
         <el-select v-model="selectedStationId" size="large" placeholder="当前工位" style="width: 190px">
           <el-option v-for="s in stations" :key="s.id" :label="`${s.stationCode} ${s.stationName}`" :value="s.id" />
         </el-select>
-        <el-input v-model="operatorName" size="large" placeholder="操作员" style="width: 130px" />
+        <el-input v-model="operatorName" size="large" placeholder="操作员" disabled style="width: 140px" />
       </div>
     </el-card>
 
@@ -158,6 +158,7 @@
 import { ref, reactive, computed, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import PageHeading from '@/components/PageHeading.vue'
+import { useUserStore } from '@/store/modules/user'
 import { renderMarkdown } from '@/utils/markdown'
 import {
   getWorkOrderList,
@@ -170,9 +171,10 @@ import {
 } from '@/api/mes'
 import type { MesProcess, MesWorkOrder, MesWorkstation, PokaYokeCheckResult } from '@/types/mes'
 
+const userStore = useUserStore()
 const scanInputRef = ref()
 const scanCode = ref('')
-const operatorName = ref('产线操作员')
+const operatorName = computed(() => userStore.userInfo?.nickName || userStore.userInfo?.userName || '产线操作员')
 const selectedStationId = ref<number | undefined>()
 
 const orders = ref<MesWorkOrder[]>([])

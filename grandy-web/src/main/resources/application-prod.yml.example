@@ -1,80 +1,90 @@
-# 生产环境配置示例
-# 请将此文件复制为 application-prod.yml 并修改实际配置
-
+# 生产环境配置示例（请复制为 application-prod.yml 并通过环境变量注入敏感凭证）
 spring:
   datasource:
     type: com.alibaba.druid.pool.DruidDataSource
     driverClassName: com.mysql.cj.jdbc.Driver
     druid:
-      # 建议使用环境变量: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME}
-      url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:grandy}?useUnicode=true&characterEncoding=utf8&zeroDateTimeBehavior=convertToNull&useSSL=true&serverTimezone=GMT%2B8
-      # 建议使用环境变量: ${DB_USERNAME}
-      username: ${DB_USERNAME:root}
-      # 建议使用环境变量: ${DB_PASSWORD}
+      url: jdbc:mysql://${DB_HOST:mysql}:${DB_PORT:3306}/${DB_NAME:grandy_mes}?useUnicode=true&characterEncoding=utf8&zeroDateTimeBehavior=convertToNull&serverTimezone=GMT%2B8&useSSL=true
+      username: ${DB_USER:grandy_mes}
       password: ${DB_PASSWORD}
-      initialSize: 5
-      minIdle: 10
-      maxActive: 20
-      maxWait: 60000
-      connectTimeout: 30000
-      socketTimeout: 60000
-      timeBetweenEvictionRunsMillis: 60000
-      minEvictableIdleTimeMillis: 300000
-      maxEvictableIdleTimeMillis: 900000
-      validationQuery: SELECT 1 FROM DUAL
-      testWhileIdle: true
-      testOnBorrow: false
-      testOnReturn: false
-      webStatFilter:
-        enabled: true
-      statViewServlet:
-        enabled: true
-        allow:
-        url-pattern: /druid/*
-        login-username: ${DRUID_USERNAME:admin}
-        login-password: ${DRUID_PASSWORD}
-      filter:
-        stat:
-          enabled: true
-          log-slow-sql: true
-          slow-sql-millis: 1000
-          merge-sql: true
-        wall:
-          config:
-            multi-statement-allow: true
+      initial-size: 5
+      min-idle: 10
+      max-active: 30
+      max-wait: 30000
+      validation-query: SELECT 1
+      test-while-idle: true
+      stat-view-servlet:
+        enabled: false
   data:
     redis:
-      host: ${REDIS_HOST:localhost}
+      host: ${REDIS_HOST:redis}
       port: ${REDIS_PORT:6379}
       database: ${REDIS_DB:0}
       password: ${REDIS_PASSWORD:}
-      timeout: 10s
-      lettuce:
-        pool:
-          min-idle: 0
-          max-idle: 8
-          max-active: 8
-          max-wait: -1ms
+      timeout: 5s
+  flyway:
+    enabled: ${FLYWAY_ENABLED:true}
+    baseline-on-migrate: true
+    baseline-version: 1
+    locations: classpath:db/migration
 
-# Minio配置
+jimmer:
+  show-sql: false
+  pretty-sql: false
+
+sa-token:
+  is-log: false
+  is-print: false
+  timeout: 43200
+  active-timeout: 14400
+  cookie:
+    http-only: true
+    secure: ${COOKIE_SECURE:true}
+    same-site: Lax
+
 minio:
-  url: ${MINIO_URL:http://localhost:9000}
+  url: ${MINIO_URL:http://minio:9000}
   accessKey: ${MINIO_ACCESS_KEY}
   secretKey: ${MINIO_SECRET_KEY}
-  bucketName: ${MINIO_BUCKET:grandy}
-
-mqtt:
-  host: ${MQTT_HOST:tcp://localhost:1883}
-  username: ${MQTT_USERNAME}
-  password: ${MQTT_PASSWORD}
-  clientId: ${MQTT_CLIENT_ID:grandy}
-
-wx:
-  appid: ${WX_APPID}
-  secret: ${WX_SECRET}
+  bucketName: ${MINIO_BUCKET:grandy-mes}
 
 management:
   endpoints:
     web:
       exposure:
         include: health
+  endpoint:
+    health:
+      show-details: never
+
+logging:
+  level:
+    root: INFO
+    com.grandy: INFO
+    org.springframework: WARN
+  file:
+    name: /var/log/grandy-mes/app.log
+  logback:
+    rollingpolicy:
+      max-file-size: 50MB
+      max-history: 30
+
+mes:
+  file:
+    local-dir: /data/grandy-mes/uploads
+  agent:
+    enabled: ${MES_AGENT_ENABLED:true}
+    base-url: ${MES_AGENT_BASE_URL}
+    api-key: ${MES_AGENT_API_KEY}
+    model-name: ${MES_AGENT_MODEL:deepseek-chat}
+    max-iters: 8
+    inspection:
+      enabled: ${MES_INSPECTION_ENABLED:true}
+      cron: "${MES_INSPECTION_CRON:0 0 8,14,20 * * ?}"
+  mqtt:
+    enabled: ${MES_MQTT_ENABLED:true}
+    broker-url: ${MES_MQTT_BROKER_URL:tcp://emqx:1883}
+    client-id: ${MES_MQTT_CLIENT_ID:grandy-mes-prod-oee}
+    topic: ${MES_MQTT_TOPIC:grandy/mes/equipment/+/telemetry}
+    username: ${MES_MQTT_USERNAME:}
+    password: ${MES_MQTT_PASSWORD:}

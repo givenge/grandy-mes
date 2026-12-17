@@ -3,7 +3,7 @@
     <PageHeading title="线边库存" />
     <el-card>
       <div style="margin-bottom: 12px">
-        <el-button type="primary" @click="openTxn()">领料 / 入库 / 退料</el-button>
+        <el-button v-permission="'mes:inventory:txn'" type="primary" @click="openTxn()">领料 / 入库 / 退料</el-button>
       </div>
       <el-tabs v-model="activeTab">
         <el-tab-pane label="当前库存" name="stock">
@@ -33,6 +33,7 @@
             <el-table-column prop="orderNo" label="关联工单" width="160" />
             <el-table-column prop="changeQty" label="变动量" width="100" />
             <el-table-column prop="balanceQty" label="结余" width="100" />
+            <el-table-column prop="operatorName" label="操作员" width="95" />
             <el-table-column prop="txnTime" label="时间" width="170" />
           </el-table>
         </el-tab-pane>

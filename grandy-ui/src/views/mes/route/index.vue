@@ -56,7 +56,13 @@
         <el-form-item label="类型"><el-input v-model="pForm.processType" /></el-form-item>
         <el-form-item label="标准工时"><el-input-number v-model="pForm.standardTime" :min="0" :precision="2" /></el-form-item>
         <el-form-item label="SOP 标题"><el-input v-model="pForm.sopTitle" /></el-form-item>
-        <el-form-item label="SOP 附件链接"><el-input v-model="pForm.sopUrl" placeholder="PDF / 图片链接（可选）" /></el-form-item>
+        <el-form-item label="SOP 附件">
+          <div style="display: flex; gap: 8px; width: 100%">
+            <el-input v-model="pForm.sopUrl" placeholder="PDF / 图片链接或直接上传" style="flex: 1" />
+            <el-button :loading="uploadingSop" @click="triggerSopUpload">上传文件</el-button>
+            <input ref="sopFileRef" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.svg" style="display: none" @change="handleSopFile" />
+          </div>
+        </el-form-item>
         <el-form-item label="SOP 正文">
           <el-input v-model="pForm.sopContent" type="textarea" :rows="5" placeholder="支持 Markdown" />
         </el-form-item>
@@ -125,7 +131,7 @@ import PageHeading from '@/components/PageHeading.vue'
 import { renderMarkdown } from '@/utils/markdown'
 import {
   getProcessList, addProcess, updateProcess, deleteProcess,
-  getRouteList, getRouteDetail, addRoute, updateRoute, deleteRoute, getMaterialList
+  getRouteList, getRouteDetail, addRoute, updateRoute, deleteRoute, getMaterialList, uploadMesFile
 } from '@/api/mes'
 import type { MesMaterial, MesProcess, MesRoute, MesRouteStep } from '@/types/mes'
 
@@ -150,6 +156,28 @@ const pForm = reactive<Record<string, unknown>>({
 
 const sopDialog = ref(false)
 const activeSop = reactive({ title: '', url: '', content: '' })
+const uploadingSop = ref(false)
+const sopFileRef = ref<HTMLInputElement | null>(null)
+
+function triggerSopUpload() {
+  sopFileRef.value?.click()
+}
+
+async function handleSopFile(e: Event) {
+  const input = e.target as HTMLInputElement
+  const file = input.files?.[0]
+  if (!file) return
+  uploadingSop.value = true
+  try {
+    const res = await uploadMesFile(file)
+    pForm.sopUrl = res.data.url
+    if (!pForm.sopTitle) pForm.sopTitle = res.data.fileName
+    ElMessage.success('SOP 附件上传成功')
+  } finally {
+    uploadingSop.value = false
+    input.value = ''
+  }
+}
 
 function openSop(row: MesProcess) {
   activeSop.title = row.sopTitle || `${row.processName} 作业指导书`

@@ -7,6 +7,7 @@ import com.grandy.framework.exception.BusinessException;
 import com.grandy.framework.exception.ResultCode;
 import com.grandy.web.domain.*;
 import com.grandy.web.domain.dto.*;
+import com.grandy.web.security.CurrentUserContext;
 import lombok.RequiredArgsConstructor;
 import org.babyfish.jimmer.Page;
 import org.babyfish.jimmer.sql.JSqlClient;
@@ -80,7 +81,7 @@ public class MesReworkOrderService {
             draft.setCompletedQty(BigDecimal.ZERO);
             draft.setScrapQty(BigDecimal.ZERO);
             draft.setCorrectiveAction(StrUtil.nullToEmpty(qr.disposition()));
-            draft.setOwnerName(StrUtil.nullToEmpty(qr.inspectorName()));
+            draft.setOwnerName(CurrentUserContext.bindOperatorName(qr.inspectorName()));
             draft.setStatus(STATUS_OPEN);
             draft.setPlanFinishTime(LocalDateTime.now().plusDays(1));
             draft.setRemark("由质检单 " + qr.recordNo() + " 一键发起");
@@ -104,6 +105,7 @@ public class MesReworkOrderService {
             if (input.getReworkQty() == null) draft.setReworkQty(BigDecimal.ZERO);
             if (input.getCompletedQty() == null) draft.setCompletedQty(BigDecimal.ZERO);
             if (input.getScrapQty() == null) draft.setScrapQty(BigDecimal.ZERO);
+            draft.setOwnerName(CurrentUserContext.bindOperatorName(input.getOwnerName()));
             if (StrUtil.isBlank(input.getStatus())) draft.setStatus(STATUS_OPEN);
         });
         return sqlClient.saveCommand(entity).setMode(SaveMode.INSERT_ONLY).execute().getModifiedEntity().id();
@@ -132,24 +134,71 @@ public class MesReworkOrderService {
 
     @Transactional(rollbackFor = Exception.class)
     public Boolean closeRework(Long id, MesReworkOrderCloseInput input) {
-        MesReworkOrder existing = sqlClient.findById(MesReworkOrder.class, id);
+        MesReworkOrderTable rwTable = MesReworkOrderTable.$;
+        MesReworkOrder existing = sqlClient.createQuery(rwTable)
+                .where(rwTable.id().eq(id))
+                .select(rwTable.fetch(MesReworkOrderFetcher.$.allScalarFields().workOrder()))
+                .forUpdate()
+                .fetchOneOrNull();
         if (existing == null) {
             throw new BusinessException(ResultCode.NOT_FOUND, "返工单不存在");
         }
+        if (STATUS_CLOSED.equals(existing.status())) {
+            throw new BusinessException(ResultCode.FAIL, "该返工单已闭环，禁止重复闭环");
+        }
+
+        BigDecimal completedQty = input != null && input.getCompletedQty() != null
+                ? input.getCompletedQty()
+                : existing.reworkQty();
+        BigDecimal scrapQty = input != null && input.getScrapQty() != null
+                ? input.getScrapQty()
+                : BigDecimal.ZERO;
+        LocalDateTime now = LocalDateTime.now();
+
         MesReworkOrder updated = MesReworkOrderDraft.$.produce(draft -> {
             draft.setId(id);
             draft.setStatus(STATUS_CLOSED);
-            draft.setActualFinishTime(LocalDateTime.now());
+            draft.setActualFinishTime(now);
+            draft.setCompletedQty(completedQty);
+            draft.setScrapQty(scrapQty);
+            draft.setOwnerName(CurrentUserContext.bindOperatorName(
+                    input != null && StrUtil.isNotBlank(input.getOwnerName()) ? input.getOwnerName() : existing.ownerName()
+            ));
             if (input != null) {
-                if (input.getCompletedQty() != null) draft.setCompletedQty(input.getCompletedQty());
-                if (input.getScrapQty() != null) draft.setScrapQty(input.getScrapQty());
                 if (StrUtil.isNotBlank(input.getRootCause())) draft.setRootCause(input.getRootCause());
                 if (StrUtil.isNotBlank(input.getCorrectiveAction())) draft.setCorrectiveAction(input.getCorrectiveAction());
-                if (StrUtil.isNotBlank(input.getOwnerName())) draft.setOwnerName(input.getOwnerName());
                 if (StrUtil.isNotBlank(input.getRemark())) draft.setRemark(input.getRemark());
             }
         });
-        return sqlClient.saveCommand(updated).setMode(SaveMode.UPDATE_ONLY).execute().getTotalAffectedRowCount() > 0;
+        boolean ok = sqlClient.saveCommand(updated).setMode(SaveMode.UPDATE_ONLY).execute().getTotalAffectedRowCount() > 0;
+
+        // 返工闭环自动回写原生产工单完工数与报废数（悲观行锁）
+        if (ok && (completedQty.compareTo(BigDecimal.ZERO) > 0 || scrapQty.compareTo(BigDecimal.ZERO) > 0)) {
+            MesWorkOrderTable woTable = MesWorkOrderTable.$;
+            MesWorkOrder wo = sqlClient.createQuery(woTable)
+                    .where(woTable.id().eq(existing.workOrder().id()))
+                    .select(woTable)
+                    .forUpdate()
+                    .fetchOneOrNull();
+            if (wo != null && !MesWorkOrderService.STATUS_CLOSED.equals(wo.status())) {
+                BigDecimal nextCompleted = wo.completedQty().add(completedQty);
+                BigDecimal nextScrap = wo.scrapQty().add(scrapQty);
+                String nextStatus = nextCompleted.compareTo(wo.planQty()) >= 0
+                        ? MesWorkOrderService.STATUS_COMPLETED
+                        : wo.status();
+                MesWorkOrder updatedWo = MesWorkOrderDraft.$.produce(draft -> {
+                    draft.setId(wo.id());
+                    draft.setCompletedQty(nextCompleted);
+                    draft.setScrapQty(nextScrap);
+                    draft.setStatus(nextStatus);
+                    if (MesWorkOrderService.STATUS_COMPLETED.equals(nextStatus) && wo.actualEndTime() == null) {
+                        draft.setActualEndTime(now);
+                    }
+                });
+                sqlClient.saveCommand(updatedWo).setMode(SaveMode.UPDATE_ONLY).execute();
+            }
+        }
+        return ok;
     }
 
     @Transactional(rollbackFor = Exception.class)

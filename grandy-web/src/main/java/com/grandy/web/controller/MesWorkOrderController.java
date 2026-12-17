@@ -72,6 +72,12 @@ public class MesWorkOrderController {
         return Result.ok(mesWorkOrderService.getTravelerCard(id));
     }
 
+    @SaCheckPermission("mes:workOrder:list")
+    @GetMapping("/{id}/zpl")
+    public Result<String> zpl(@PathVariable Long id) {
+        return Result.ok(mesWorkOrderService.generateZplLabel(id));
+    }
+
     @SaCheckPermission("mes:workOrder:add")
     @Log(title = "生产工单", businessType = BusinessType.INSERT)
     @PostMapping

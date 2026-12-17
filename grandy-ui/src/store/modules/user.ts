@@ -55,7 +55,8 @@ export const useUserStore = defineStore('user', () => {
         if (targets.length === 0) return true
 
         const current = permissions.value
-        if (current.has('*:*:*')) return true
+        const isAdmin = (userInfo.value?.roles || []).some((r) => r.roleKey === 'admin')
+        if (isAdmin || current.has('*:*:*') || current.has('*')) return true
 
         return mode === 'all'
             ? targets.every((perm) => current.has(perm))

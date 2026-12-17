@@ -134,7 +134,7 @@ public class MesInspectionService {
         md.append("### MES 全厂智能巡检简报（").append(inspectTime).append("）\n\n");
         md.append("- **综合风险等级**：`").append(riskLevel).append("`（风险项总数：").append(riskCount).append("）\n");
         md.append("- **生产总览**：工单总数 ").append(prodSummary.getOrDefault("totalOrders", 0))
-                .append("，综合良率 **").append(prodSummary.getOrDefault("yieldRate", BigDecimal.ZERO)).append("%**，平均 OEE **")
+                .append("，综合良率 **").append(prodSummary.getOrDefault("yieldRatePercent", BigDecimal.ZERO)).append("%**，平均 OEE **")
                 .append(oeeSummary.getOrDefault("avgOee", 0)).append("%**\n\n");
         md.append("#### 重点发现\n");
         for (int i = 0; i < findings.size(); i++) {
@@ -155,7 +155,7 @@ public class MesInspectionService {
         brief.put("lowOeeEquipmentCount", lowOeeEqs.size());
         brief.put("lowStockCount", lowStocks.size());
         brief.put("avgOee", oeeSummary.getOrDefault("avgOee", 0));
-        brief.put("yieldRate", prodSummary.getOrDefault("yieldRate", 0));
+        brief.put("yieldRate", prodSummary.getOrDefault("yieldRatePercent", 0));
         brief.put("findings", findings);
         brief.put("recommendations", recommendations);
         brief.put("markdown", md.toString());

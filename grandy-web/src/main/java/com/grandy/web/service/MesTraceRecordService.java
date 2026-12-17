@@ -3,6 +3,7 @@ package com.grandy.web.service;
 import cn.hutool.core.util.StrUtil;
 import com.grandy.web.domain.*;
 import com.grandy.web.domain.dto.*;
+import com.grandy.web.security.CurrentUserContext;
 import lombok.RequiredArgsConstructor;
 import org.babyfish.jimmer.Page;
 import org.babyfish.jimmer.sql.JSqlClient;
@@ -37,6 +38,7 @@ public class MesTraceRecordService {
         MesTraceRecord entity = MesTraceRecordDraft.$.produce(input.toEntity(), draft -> {
             draft.setSnCode(input.getSnCode().trim());
             if (input.getBatchNo() == null) draft.setBatchNo("");
+            draft.setOperatorName(CurrentUserContext.bindOperatorName(input.getOperatorName()));
             if (StrUtil.isBlank(input.getQcResult())) draft.setQcResult("PASS");
             if (input.getTraceTime() == null) draft.setTraceTime(LocalDateTime.now());
         });

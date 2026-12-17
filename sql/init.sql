@@ -1043,3 +1043,8 @@ SELECT r.id, m.id
 FROM sys_role r
 JOIN sys_menu m ON m.path IN ('mes/inspectTemplate', 'mes/rework')
 WHERE r.role_key = 'admin' AND r.status = 1 AND r.del_flag = 0;
+
+-- ============================================================================
+-- Grandy MES v2.5 (生产加固): sys_user 车间隔离字段 & 角色/账号/按钮权限见 sql/mes_v2_5_prod_hardening.sql
+-- ============================================================================
+ALTER TABLE sys_user ADD COLUMN workshop_id bigint NULL COMMENT '所属车间ID（为空表示全厂数据权限）' AFTER openid;

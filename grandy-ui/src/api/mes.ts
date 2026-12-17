@@ -233,6 +233,19 @@ export const exportWorkOrdersExcel = (params?: Record<string, unknown>) =>
   downloadExcelFile('/mes/workOrder/export', '生产工单.xlsx', params)
 export const getWorkOrderTraveler = (id: number) =>
   request.get<unknown, Result<WorkOrderTravelerResult>>(`/mes/workOrder/${id}/traveler`)
+export const getWorkOrderZpl = (id: number) =>
+  request.get<unknown, Result<string>>(`/mes/workOrder/${id}/zpl`)
+
+// MES 附件上传（MinIO/OSS，开发环境降级本地）
+export const uploadMesFile = (file: File) => {
+  const formData = new FormData()
+  formData.append('file', file)
+  return request.post<unknown, Result<{ url: string; fileName: string; storage: string }>>(
+    '/mes/file/upload',
+    formData,
+    { headers: { 'Content-Type': 'multipart/form-data' } }
+  )
+}
 
 // MES 智能巡检
 export const getLatestInspection = () =>
