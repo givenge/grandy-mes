@@ -4,7 +4,8 @@ export interface Message {
     type: string
     title: string
     content: string
-    isRead: boolean
+    read?: boolean
+    isRead?: boolean
     createTime?: string
     extras?: Record<string, any>
 }

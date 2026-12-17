@@ -235,11 +235,13 @@ onMounted(() => {
     fetchUnreadCount()
     // 每30秒刷新一次未读消息数
     unreadTimer = setInterval(fetchUnreadCount, 30000)
+    window.addEventListener('message-unread-updated', fetchUnreadCount)
   }
 })
 
 onUnmounted(() => {
   if (unreadTimer) clearInterval(unreadTimer)
+  window.removeEventListener('message-unread-updated', fetchUnreadCount)
 })
 </script>
 
