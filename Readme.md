@@ -198,3 +198,6 @@ docker compose -f docker-compose.prod.yml up -d --build
 | [docs/validation.md](docs/validation.md) | 构建、单元测试与端到端验证记录 |
 | [docs/deployment.md](docs/deployment.md) | Docker/Nginx/Flyway 生产部署、安全清单与演示账号 |
 | [AGENTS.md](AGENTS.md) | 后端开发流程、Jimmer 规范与前端设计约定 |
+
+## LinuxDo
+https://linux.do/u/grandy/summary
